@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Сравнение покупок</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="Сравнение покупок, главная">Сравнение покупок</a>
+    <button type="button" id="demo" class="button quiet">Открыть пример</button>
+  </header>
+  <div class="layout">
+    <aside aria-label="Сохранённые сравнения">
+      <div class="aside-title"><h2>Мои сравнения</h2></div>
+      <button type="button" class="button outline new" id="new">+ Новое сравнение</button>
+      <ul id="saved" class="saved"></ul>
+    </aside>
+    <main>
+      <header class="intro">
+        <h1>Сколько обойдётся покупка?</h1>
+        <p>Сравните цену, доставку и расходы за время использования.</p>
+      </header>
+      <form id="editor">
+        <div class="form-bar">
+          <label>Название сравнения<input id="title" maxlength="100" value="Новая покупка" required></label>
+          <label>Срок, месяцев<input id="months" type="number" min="1" max="120" value="12" required></label>
+        </div>
+        <div id="options" class="options"></div>
+        <div class="buttons">
+          <button type="button" id="add" class="button outline">+ Добавить вариант</button>
+          <div class="primary-actions">
+            <button type="submit" class="button outline" id="calculate">Сравнить</button>
+            <button type="button" class="button primary" id="save">Сохранить</button>
+          </div>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </form>
+      <section class="results" id="results" aria-labelledby="result-title" hidden>
+        <div class="result-heading">
+          <h2 id="result-title">Стоимость за выбранный срок</h2>
+          <p id="winner"></p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Вариант</th><th scope="col">Покупка и доставка</th><th scope="col">Регулярные расходы</th><th scope="col">Итого</th></tr></thead>
+            <tbody id="result-rows"></tbody>
+          </table>
+        </div>
+        <p class="switch" id="switch"></p>
+        <h3>Как меняется стоимость</h3>
+        <canvas id="chart" role="img" aria-label="Накопленная стоимость по месяцам"></canvas>
+      </section>
+      <div class="bottom"><button type="button" id="delete" class="button danger" hidden>Удалить сохранённое сравнение</button></div>
+    </main>
+  </div>
+  <template id="option-template">
+    <fieldset>
+      <legend></legend>
+      <div class="option-name">
+        <label>Название варианта<input name="name" maxlength="80" required></label>
+        <button type="button" class="button remove">Убрать</button>
+      </div>
+      <div class="money-grid">
+        <label>Цена, ₽<input name="price" inputmode="decimal" value="0" required></label>
+        <label>Доставка, ₽<input name="delivery" inputmode="decimal" value="0" required></label>
+        <label>Регулярный расход, ₽<input name="recurring" inputmode="decimal" value="0" required></label>
+        <label>Расход каждые, мес.<input name="every" type="number" min="1" max="120" value="1" required></label>
+      </div>
+      <label>Ссылка на предложение<input name="url" type="url" maxlength="2048" placeholder="https://…"></label>
+    </fieldset>
+  </template>
+</body>
+</html>
