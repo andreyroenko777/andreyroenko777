@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Подбор лимитов API</title>
+  <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+  <header><div class="page"><h1>Подбор лимитов API</h1>
+    <p>Проверьте, как общий лимит и лимиты на клиента обработают один и тот же журнал запросов.</p></div></header>
+  <main class="page">
+    <form class="card">
+      <div class="layout"><label>Ёмкость <input name="burst" type="number" min="1" max="200" value="6" required></label>
+        <label>Пополнение в секунду <input name="rate" type="number" min="1" max="1000" value="2" required></label></div>
+      <label for="trace">Журнал запросов</label>
+      <input id="upload" type="file" accept=".csv,text/csv" aria-label="Загрузить журнал CSV">
+      <textarea id="trace" name="trace" required rows="7" placeholder="time_ms,client"></textarea>
+      <p>Для каждой строки укажите время от начала журнала и идентификатор клиента через запятую.</p>
+      <div class="actions"><button type="submit">Сравнить лимиты</button>
+        <button id="sample" type="button" class="secondary">Заполнить примером</button></div>
+      <p id="status" role="status"></p>
+    </form>
+    <section class="card" id="results" aria-labelledby="outcome" hidden>
+      <div class="actions"><h2 id="outcome">Результаты</h2><button id="export" class="secondary">Скачать CSV</button></div>
+      <div id="metrics" class="layout"></div>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Время, мс</th><th scope="col">Клиент</th><th scope="col">Общий лимит</th>
+          <th scope="col">Пауза, с</th><th scope="col">Лимит клиента</th><th scope="col">Пауза, с</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>

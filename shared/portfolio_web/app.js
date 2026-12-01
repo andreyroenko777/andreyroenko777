@@ -26,13 +26,86 @@ async function request(path, options) {
   return data;
 }
 
+function addDrawing(wrap, input) {
+  const size = 8;
+  const canvas = node("canvas");
+  canvas.width = canvas.height = 240;
+  canvas.className = "drawing";
+  canvas.setAttribute("aria-label", "Поле для рисования цифры. Для ввода с клавиатуры используйте матрицу ниже.");
+  const brush = canvas.getContext("2d");
+  let values = Array(size * size).fill(0);
+  let pointer = null;
+  let previous = null;
+  const cell = canvas.width / size;
+
+  function redraw() {
+    for (const [index, value] of values.entries()) {
+      brush.fillStyle = "rgb(" + [15 + value * 14, 25 + value * 14, 45 + value * 13].join(",") + ")";
+      brush.fillRect(index % size * cell, Math.floor(index / size) * cell, cell - 1, cell - 1);
+    }
+  }
+
+  function sync() {
+    const rows = input.value.trim().split(/\r?\n/).map(row => row.split(","));
+    if (rows.length === size && rows.every(row => row.length === size)) {
+      values = rows.flat().map(value => Math.min(16, Math.max(0, Number(value) || 0)));
+    } else {
+      values = Array(size * size).fill(0);
+    }
+    redraw();
+  }
+
+  function update(event) {
+    const area = canvas.getBoundingClientRect();
+    const x = Math.floor((event.clientX - area.left) / area.width * size);
+    const y = Math.floor((event.clientY - area.top) / area.height * size);
+    if (x < 0 || y < 0 || x >= size || y >= size) {
+      previous = null;
+      return;
+    }
+    const [startX, startY] = previous ?? [x, y];
+    const steps = Math.max(1, Math.abs(x - startX), Math.abs(y - startY));
+    for (let step = 0; step <= steps; step++) {
+      const col = Math.round(startX + (x - startX) * step / steps);
+      const row = Math.round(startY + (y - startY) * step / steps);
+      values[row * size + col] = 16;
+    }
+    previous = [x, y];
+    input.value = Array.from({length: size}, (_, row) => values.slice(row * size, (row + 1) * size).join(",")).join("\n");
+    redraw();
+  }
+
+  canvas.addEventListener("pointerdown", event => {
+    if (pointer !== null || event.button !== 0) return;
+    pointer = event.pointerId;
+    canvas.setPointerCapture(pointer);
+    update(event);
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (event.pointerId === pointer) update(event);
+  });
+  canvas.addEventListener("lostpointercapture", () => { pointer = previous = null; });
+  input.addEventListener("input", sync);
+  const clear = node("button", "Очистить рисунок", "secondary");
+  clear.type = "button";
+  clear.addEventListener("click", () => { input.value = ""; sync(); });
+  const matrix = node("details");
+  matrix.append(node("summary", "Ввести или проверить матрицу CSV"));
+  const label = node("label", "Матрица яркости");
+  label.htmlFor = "pixels";
+  matrix.append(label, input);
+  wrap.append(canvas, clear, matrix);
+  redraw();
+  return matrix;
+}
+
 function inputFor(field) {
   const wrap = node("div");
   const label = node("label", field.label);
   label.htmlFor = field.id;
   wrap.append(label);
   let input;
-  if (field.type === "file") {
+  if (field.type === "file" || field.type === "pixels") {
     const file = node("input");
     file.type = "file";
     file.accept = field.accept;
@@ -45,6 +118,7 @@ function inputFor(field) {
       try {
         if (selected.size > 2_000_000) throw new Error("Выберите файл меньше 2 МБ.");
         input.value = new TextDecoder("utf-8", { fatal: true }).decode(await selected.arrayBuffer());
+        input.dispatchEvent(new Event("input"));
         if (!get("name").value) get("name").value = selected.name.slice(0, 160);
         announce("Файл загружен.");
       } catch (error) {
@@ -68,13 +142,15 @@ function inputFor(field) {
   input.id = input.name = field.id;
   input.required = field.required !== false;
   if (field.default !== undefined) input.value = field.default;
+  const target = field.type === "pixels" ? addDrawing(wrap, input) : wrap;
+  if (field.type === "pixels") input.required = false;
   if (field.hint) {
     const hint = node("small", field.hint);
     hint.id = field.id + "-hint";
     input.setAttribute("aria-describedby", hint.id);
-    wrap.append(input, hint);
+    target.append(input, hint);
   } else {
-    wrap.append(input);
+    target.append(input);
   }
   return wrap;
 }
@@ -181,7 +257,11 @@ get("export").addEventListener("click", () => {
 get("demo").addEventListener("click", async () => {
   try {
     const data = await request("/api/demo");
-    for (const field of config.fields) form.elements.namedItem(field.id).value = data[field.id] ?? field.default ?? "";
+    for (const field of config.fields) {
+      const input = form.elements.namedItem(field.id);
+      input.value = data[field.id] ?? field.default ?? "";
+      input.dispatchEvent(new Event("input"));
+    }
     get("name").value = "Пример на демонстрационных данных";
     announce("Пример загружен. Теперь можно сформировать отчёт.");
   } catch (error) { announce(error.message, true); }
@@ -211,6 +291,7 @@ async function initialize() {
     document.title = get("title").textContent = config.title;
     get("description").textContent = config.description;
     get("fields").replaceChildren(...config.fields.map(inputFor));
+    if (config.action) get("run").textContent = config.action;
     get("demo").disabled = get("run").disabled = false;
     await updateHistory();
   } catch (error) { announce(error.message, true); }

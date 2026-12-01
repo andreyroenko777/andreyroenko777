@@ -58,3 +58,6 @@ time { display: block; font-size: .78rem; }
 .diff-side pre { margin: .3rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 770px) { .workspace { grid-template-columns: minmax(0, 1fr); } .masthead { padding: 1.15rem 0; } }
 @media (max-width: 420px) { .diff-content { grid-template-columns: minmax(0, 1fr); } }
+.drawing { display: block; width: min(16rem, 100%); height: auto; margin: .5rem 0; border-radius: .45rem; background: #e4e9f4; touch-action: none; cursor: crosshair; }
+.fields details { margin-top: .5rem; }
+.fields summary { cursor: pointer; }

@@ -122,6 +122,39 @@ public final class NotesSearch {
         return best;
     }
 
+    record Match(String path, int line, double score, String preview, List<String> context) {}
+    record Results(NoteIndex.Refresh refresh, List<Match> matches) {}
+
+    static Results find(Path root, String text, int limit, boolean rebuild, boolean withContext) throws IOException {
+        if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalArgumentException("Папка отсутствует или является символической ссылкой");
+        }
+        if (limit < 1) {
+            throw new IllegalArgumentException("Лимит должен быть положительным");
+        }
+        Set<String> query = new LinkedHashSet<>();
+        Matcher words = words(text);
+        while (words.find()) {
+            query.add(term(words.group()));
+        }
+        if (query.isEmpty()) {
+            throw new IllegalArgumentException("В запросе должна быть хотя бы одна буква или цифра");
+        }
+        NoteIndex.Refresh refresh = NoteIndex.refresh(root, rebuild);
+        List<Match> matches = new ArrayList<>();
+        for (Hit hit : search(refresh.documents(), query).stream().limit(limit).toList()) {
+            List<String> lines = NoteIndex.lines(root, hit.document());
+            Preview preview = preview(lines, query);
+            List<String> context = withContext
+                    ? lines.subList(Math.max(0, preview.lineNumber() - 3),
+                                    Math.min(lines.size(), preview.lineNumber() + 2))
+                           .stream().map(line -> line.length() > 500 ? line.substring(0, 500) + "…" : line).toList()
+                    : List.of();
+            matches.add(new Match(hit.document().path(), preview.lineNumber(), hit.score(), preview.text(), context));
+        }
+        return new Results(refresh, matches);
+    }
+
     static int run(String[] args, PrintStream out, PrintStream err) {
         if (args.length == 1 && args[0].equals("--help")) {
             usage(out);
@@ -136,30 +169,11 @@ public final class NotesSearch {
         }
         try {
             Path root = Path.of(args[first]).toAbsolutePath().normalize();
-            if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
-                throw new IllegalArgumentException("Папка отсутствует или является символической ссылкой");
-            }
             int limit = positional == 3 ? Integer.parseInt(args[first + 2]) : 10;
-            if (limit < 1) {
-                throw new IllegalArgumentException("Лимит должен быть положительным");
-            }
-            Set<String> query = new LinkedHashSet<>();
-            Matcher words = words(args[first + 1]);
-            while (words.find()) {
-                query.add(term(words.group()));
-            }
-            if (query.isEmpty()) {
-                throw new IllegalArgumentException("В запросе должна быть хотя бы одна буква или цифра");
-            }
-
-            NoteIndex.Refresh refresh = NoteIndex.refresh(root, rebuild);
-            List<Hit> hits = search(refresh.documents(), query);
-            List<String> output = new ArrayList<>();
-            for (Hit hit : hits.stream().limit(limit).toList()) {
-                Preview preview = preview(NoteIndex.lines(root, hit.document()), query);
-                output.add(String.format(Locale.ROOT, "%s:%d [%.3f] %s",
-                        hit.document().path(), preview.lineNumber(), hit.score(), preview.text()));
-            }
+            Results results = find(root, args[first + 1], limit, rebuild, false);
+            var refresh = results.refresh();
+            var output = results.matches().stream().map(hit -> String.format(Locale.ROOT, "%s:%d [%.3f] %s",
+                    hit.path(), hit.line(), hit.score(), hit.preview())).toList();
             err.printf("Индекс · indexed=%d reused=%d removed=%d%n",
                     refresh.indexed(), refresh.reused(), refresh.removed());
             if (output.isEmpty()) {

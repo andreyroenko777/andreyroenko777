@@ -1,0 +1,20 @@
+:root { font: 16px/1.5 system-ui, sans-serif; color: #1c2540; background: #edf2fa; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #172a55; color: white; padding: 1.65rem 0; }
+header p { color: #dde6fb; margin: .4rem 0 0; }
+h1 { margin: 0; font-size: clamp(1.7rem, 3.5vw, 2.45rem); }
+.page { width: min(60rem, calc(100% - 2rem)); margin: auto; }
+main { padding: 1rem 0 3rem; }
+.card { background: white; border: 1px solid #d5deef; border-radius: .8rem; margin-bottom: .65rem; padding: clamp(.85rem, 2vw, 1.35rem); }
+form > label, summary { font-weight: 700; }
+summary { cursor: pointer; overflow-wrap: anywhere; }
+input, button { font: inherit; }
+input[type=search] { display: block; width: 100%; padding: .6rem; border: 1px solid #8295b6; border-radius: .4rem; margin: .35rem 0 .7rem; }
+button { color: white; background: #234dac; border: 0; border-radius: .4rem; padding: .6rem 1rem; cursor: pointer; }
+button:disabled { opacity: .65; }
+:focus-visible { outline: 3px solid #598de9; outline-offset: 3px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+#status:empty { display: none; }
+#status { margin: .65rem 0 0; }
+pre { margin-bottom: 0; padding: .6rem; background: #edf2fa; white-space: pre-wrap; overflow-wrap: anywhere; }
