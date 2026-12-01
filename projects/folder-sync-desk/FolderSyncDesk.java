@@ -47,7 +47,7 @@ public final class FolderSyncDesk extends JFrame {
     private boolean busy;
 
     private FolderSyncDesk(Path data) {
-        super("Folder Sync Desk");
+        super("Сверка двух папок");
         this.data = data;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setMinimumSize(new Dimension(795, 520));
@@ -74,7 +74,7 @@ public final class FolderSyncDesk extends JFrame {
         JPanel panel = new JPanel(new BorderLayout(0, 5));
         panel.setBackground(INK);
         panel.setBorder(BorderFactory.createEmptyBorder(15, 18, 15, 18));
-        JLabel title = new JLabel("Folder Sync Desk");
+        JLabel title = new JLabel("Сверка двух папок");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 24f));
         title.setForeground(Color.WHITE);
         JLabel subtitle = new JLabel("Сверка двух папок с выбором файлов для копирования");
@@ -321,7 +321,7 @@ public final class FolderSyncDesk extends JFrame {
 
     public static void main(String[] args) {
         if (args.length > 1) {
-            System.err.println("Usage: java FolderSyncDesk [data directory]");
+            System.err.println("Запуск · java FolderSyncDesk [папка данных]");
             System.exit(2);
         }
         Path root = (args.length == 1 ? Path.of(args[0])

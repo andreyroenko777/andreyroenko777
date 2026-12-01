@@ -2,7 +2,7 @@
 
 Утилита на Python сравнивает две версии Markdown и показывает, какие разделы изменили, переместили, переименовали, добавили или удалили. Для разделов и изменённых строк отчёт даёт номера строк в обеих версиях. Это удобно при проверке рабочей инструкции, новой редакции учебного плана или личного чек-листа.
 
-Идею подсказал MarkItDown из GitHub Trending. Он приводит разные форматы документов к Markdown, а Document Drift помогает разбирать изменения между двумя Markdown-версиями. [MarkItDown](https://github.com/microsoft/markitdown) · [GitHub Trending по Python](https://github.com/trending/python)
+Идею подсказал MarkItDown из GitHub Trending. Он приводит разные форматы документов к Markdown, а это приложение помогает разбирать изменения между двумя Markdown-версиями. [MarkItDown](https://github.com/microsoft/markitdown) · [GitHub Trending по Python](https://github.com/trending/python)
 
 ## Зачем я сделал этот проект
 

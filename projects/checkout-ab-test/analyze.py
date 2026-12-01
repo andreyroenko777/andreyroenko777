@@ -37,9 +37,9 @@ def main():
         funnel = pd.read_sql_query(sql, database)
 
     if len(funnel) != len(assignments) or not funnel["user_id"].is_unique:
-        raise ValueError("Expected one row per assigned user")
+        raise ValueError("Ожидалась одна строка на каждого участника")
     if (funnel["paid"] > funnel["submitted"]).any() or (funnel["submitted"] > funnel["opened"]).any():
-        raise ValueError("Unexpected event order")
+        raise ValueError("Неожиданный порядок событий")
 
     summary = funnel.groupby("variant").agg(
         users=("user_id", "size"), opened=("opened", "sum"),
@@ -53,7 +53,7 @@ def main():
     lower, upper = np.quantile(boot_b - boot_a, [0.025, 0.975])
     difference = b.conversion - a.conversion
     print(summary.to_string(float_format=lambda value: f"{value:.4f}"))
-    print(f"B - A: {difference * 100:.2f} pp; 95% CI [{lower * 100:.2f}, {upper * 100:.2f}] pp")
+    print(f"Б − А · {difference * 100:.2f} п. п. · 95%-й доверительный интервал [{lower * 100:.2f}, {upper * 100:.2f}] п. п.")
     summary.to_csv("funnel_summary.csv")
 
 

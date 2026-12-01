@@ -4,7 +4,7 @@
 
 Идею обработки данных по сохраняемым этапам подсказали Kestra и Apache NiFi из GitHub Trending по Java. [Kestra](https://github.com/kestra-io/kestra) · [Apache NiFi](https://github.com/apache/nifi) · [GitHub Trending](https://github.com/trending/java)
 
-![Report Studio с предпросмотром отчёта по синтетическим CSV](docs/preview.png)
+![Предпросмотр отчёта по вымышленным данным CSV](docs/preview.png)
 
 ## Зачем я сделал этот проект
 

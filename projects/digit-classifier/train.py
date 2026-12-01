@@ -34,13 +34,13 @@ def main():
         search = GridSearchCV(estimator, params, cv=cv, scoring="f1_macro")
         search.fit(x_train, y_train)
         searches[name] = search
-        print(f"{name}: CV macro-F1={search.best_score_:.4f}, {search.best_params_}")
+        print(f"{name}: macro-F1 на кросс-валидации = {search.best_score_:.4f}, {search.best_params_}")
 
     winner = max(searches, key=lambda name: searches[name].best_score_)
     predictions = searches[winner].predict(x_test)
-    print(f"Winner: {winner}")
-    print(f"Holdout accuracy: {accuracy_score(y_test, predictions):.4f}")
-    print(f"Holdout macro-F1: {f1_score(y_test, predictions, average='macro'):.4f}")
+    print(f"Лучшая модель · {winner}")
+    print(f"Доля верных ответов на отложенной выборке · {accuracy_score(y_test, predictions):.4f}")
+    print(f"macro-F1 на отложенной выборке · {f1_score(y_test, predictions, average='macro'):.4f}")
 
     output = Path("artifacts")
     output.mkdir(exist_ok=True)
@@ -55,10 +55,10 @@ def main():
         noisy_features = np.clip(x_test + sigma * noise, 0, 16)
         noisy_predictions = searches[winner].predict(noisy_features)
         score = f1_score(y_test, noisy_predictions, average="macro")
-        print(f"Noise sigma={sigma:.0f}: macro-F1={score:.4f}")
+        print(f"Шум σ = {sigma:.0f}: macro-F1={score:.4f}")
     np.fill_diagonal(errors, 0)
     actual, predicted = np.unravel_index(errors.argmax(), errors.shape)
-    print(f"Most common error: {actual} -> {predicted} ({errors[actual, predicted]})")
+    print(f"Чаще всего перепутаны цифры · {actual} -> {predicted} ({errors[actual, predicted]})")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Check the shape, completeness, and optional key uniqueness of a CSV file."""
+"""Проверка структуры, полноты данных и уникальности ключей в CSV."""
 
 import argparse
 import csv
@@ -13,13 +13,13 @@ def inspect_csv(path, delimiter, key_columns):
         reader = csv.reader(source, delimiter=delimiter, strict=True)
         header = next(reader, None)
         if not header or any(not name.strip() for name in header):
-            raise ValueError("CSV must start with a header with non-empty column names")
+            raise ValueError("Первая строка CSV должна содержать непустые имена столбцов")
         if len(header) != len(set(header)):
-            raise ValueError("CSV header contains duplicate column names")
+            raise ValueError("В заголовке CSV повторяются имена столбцов")
 
         unknown_columns = set(key_columns) - set(header)
         if unknown_columns:
-            raise ValueError(f"Unknown key columns: {', '.join(sorted(unknown_columns))}")
+            raise ValueError(f"Неизвестные столбцы ключа · {', '.join(sorted(unknown_columns))}")
         key_indexes = [header.index(name) for name in key_columns]
         missing = dict.fromkeys(header, 0)
         keys = Counter()
@@ -57,21 +57,21 @@ def inspect_csv(path, delimiter, key_columns):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv_path", type=Path)
-    parser.add_argument("--delimiter", default=",", help="single-character delimiter")
+    parser.add_argument("--delimiter", default=",", help="разделитель из одного символа")
     parser.add_argument(
         "--key", action="append", default=[], metavar="COLUMN",
-        help="check uniqueness of this column, repeat to form a composite key",
+        help="проверить уникальность по столбцу, повторите параметр для составного ключа",
     )
     args = parser.parse_args()
     if len(args.delimiter) != 1 or args.delimiter in '\r\n"\0':
-        parser.error("--delimiter must be one character distinct from quote, NUL and newline")
+        parser.error("--delimiter должен задавать один символ, отличный от кавычки, нулевого символа и перевода строки")
     if len(args.key) != len(set(args.key)):
-        parser.error("--key cannot name the same column twice")
+        parser.error("в параметре --key нельзя дважды указывать один столбец")
 
     try:
         report = inspect_csv(args.csv_path, args.delimiter, args.key)
     except (OSError, ValueError, csv.Error) as error:
-        print(f"CSV error: {error}", file=sys.stderr)
+        print(f"Ошибка CSV · {error}", file=sys.stderr)
         return 2
     # ASCII escapes keep JSON readable by tools across Windows console encodings.
     print(json.dumps(report, indent=2))

@@ -137,11 +137,11 @@ public final class NotesSearch {
         try {
             Path root = Path.of(args[first]).toAbsolutePath().normalize();
             if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
-                throw new IllegalArgumentException("Folder does not exist or is a symbolic link");
+                throw new IllegalArgumentException("Папка отсутствует или является символической ссылкой");
             }
             int limit = positional == 3 ? Integer.parseInt(args[first + 2]) : 10;
             if (limit < 1) {
-                throw new IllegalArgumentException("Limit must be positive");
+                throw new IllegalArgumentException("Лимит должен быть положительным");
             }
             Set<String> query = new LinkedHashSet<>();
             Matcher words = words(args[first + 1]);
@@ -149,7 +149,7 @@ public final class NotesSearch {
                 query.add(term(words.group()));
             }
             if (query.isEmpty()) {
-                throw new IllegalArgumentException("Query must contain a letter or number");
+                throw new IllegalArgumentException("В запросе должна быть хотя бы одна буква или цифра");
             }
 
             NoteIndex.Refresh refresh = NoteIndex.refresh(root, rebuild);
@@ -160,21 +160,21 @@ public final class NotesSearch {
                 output.add(String.format(Locale.ROOT, "%s:%d [%.3f] %s",
                         hit.document().path(), preview.lineNumber(), hit.score(), preview.text()));
             }
-            err.printf("Index: indexed=%d reused=%d removed=%d%n",
+            err.printf("Индекс · indexed=%d reused=%d removed=%d%n",
                     refresh.indexed(), refresh.reused(), refresh.removed());
             if (output.isEmpty()) {
-                out.println("No matching documents.");
+                out.println("Совпадений нет.");
             }
             output.forEach(out::println);
             return 0;
         } catch (IOException | UncheckedIOException | IllegalArgumentException error) {
-            err.println("Search error: " + error.getMessage());
+            err.println("Ошибка поиска · " + error.getMessage());
             return 2;
         }
     }
 
     private static void usage(PrintStream out) {
-        out.println("Usage: java NotesSearch [--rebuild] <folder> <query> [limit]");
+        out.println("Запуск · java NotesSearch [--rebuild] <папка> <запрос> [лимит]");
     }
 
     public static void main(String[] args) {

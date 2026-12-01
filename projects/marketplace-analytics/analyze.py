@@ -36,9 +36,9 @@ def main():
 
     first_month = cohorts["cohort"].eq(cohorts["month"])
     if not cohorts.loc[first_month, "retention_pct"].eq(100).all():
-        raise ValueError("Each cohort must start at 100% retention")
+        raise ValueError("Начальное удержание каждой когорты должно быть 100%")
     if cohorts["active_customers"].gt(cohorts["customers"]).any():
-        raise ValueError("Active customers exceed cohort size")
+        raise ValueError("Число активных покупателей превышает размер когорты")
     cohorts.to_csv("customer_retention.csv", index=False)
 
     expected = orders.assign(
@@ -52,7 +52,7 @@ def main():
     output = Path("marketplace_report.csv")
     metrics.to_csv(output, index=False)
     print(metrics.to_string(index=False))
-    print(f"Saved {output} ({len(orders)} orders)")
+    print(f"Данные сохранены в {output} ({len(orders)} заказов)")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Compare Markdown versions by section rather than by file position."""
+"""Сравнение версий Markdown по разделам."""
 
 import argparse
 from bisect import bisect_left
@@ -243,36 +243,38 @@ def compare(old_text, new_text):
 def display(location):
     if location is None:
         return "—"
-    path = " / ".join(title or "(untitled)" for title in location["path"]) or "(preamble)"
-    return f"{path} (L{location['line']})"
+    path = " / ".join(title or "(без названия)" for title in location["path"]) or "(вступление)"
+    return f"{path} (строка {location['line']})"
 
 
 def show(report):
     if not report["changes"] and not report["ambiguous"]:
-        print("No section changes.")
+        print("Изменений в разделах нет.")
+    labels = {"moved": "перенесён", "renamed": "переименован", "modified": "изменён",
+              "removed": "удалён", "added": "добавлен"}
     for change in report["changes"]:
-        kinds = ", ".join(change["kinds"])
+        kinds = ", ".join(labels[kind] for kind in change["kinds"])
         print(f"[{kinds}] {display(change.get('before'))} → {display(change.get('after'))}")
         for edit in change.get("edits", []):
             for sign, version in (("-", "before"), ("+", "after")):
                 for line in edit[version]:
-                    print(f"  {sign} L{line['line']} {line['text']}")
+                    print(f"  {sign} строка {line['line']} {line['text']}")
     for group in report["ambiguous"]:
         old = ", ".join(map(display, group["before"]))
         new = ", ".join(map(display, group["after"]))
-        print(f"[ambiguous] {old} → {new}")
+        print(f"[неоднозначное совпадение] {old} → {new}")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("before", type=Path)
-    parser.add_argument("after", type=Path)
-    parser.add_argument("--json", action="store_true", help="write the report as JSON")
+    parser.add_argument("before", type=Path, metavar="ПРЕЖНЯЯ_ВЕРСИЯ")
+    parser.add_argument("after", type=Path, metavar="НОВАЯ_ВЕРСИЯ")
+    parser.add_argument("--json", action="store_true", help="вывести отчёт в JSON")
     args = parser.parse_args()
     try:
         before, after = (file.read_text(encoding="utf-8-sig") for file in (args.before, args.after))
     except (OSError, UnicodeError) as error:
-        print(f"Document error: {error}", file=sys.stderr)
+        print(f"Ошибка чтения документа · {error}", file=sys.stderr)
         return 2
     report = compare(before, after)
     if args.json:

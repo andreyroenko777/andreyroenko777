@@ -1,4 +1,4 @@
-"""Local web application for comparing the cost of purchases."""
+"""Локальное приложение для сравнения полной стоимости покупок."""
 
 from contextlib import closing
 from decimal import Decimal

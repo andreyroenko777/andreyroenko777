@@ -13,12 +13,12 @@ public final class TokenBucket {
 
     TokenBucket(int capacity, double tokensPerSecond, LongSupplier clock) {
         if (capacity < 1 || tokensPerSecond <= 0 || !Double.isFinite(tokensPerSecond)) {
-            throw new IllegalArgumentException("Capacity and refill rate must be positive and finite");
+            throw new IllegalArgumentException("Ёмкость и скорость пополнения должны быть положительными и конечными");
         }
         this.capacity = capacity;
         this.tokensPerNanosecond = tokensPerSecond / 1_000_000_000.0;
         if (tokensPerNanosecond == 0 || !Double.isFinite(1 / tokensPerNanosecond)) {
-            throw new IllegalArgumentException("Refill rate is too small");
+            throw new IllegalArgumentException("Скорость пополнения слишком мала");
         }
         this.clock = clock;
         tokens = capacity;

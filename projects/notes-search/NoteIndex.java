@@ -35,14 +35,14 @@ final class NoteIndex {
         Path directory = root.resolve(DIRECTORY);
         Files.createDirectories(directory);
         if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Index directory is a symbolic link: " + directory);
+            throw new IOException("Папка индекса является символической ссылкой · " + directory);
         }
         Path index = directory.resolve("index.tsv");
         try (FileChannel channel = FileChannel.open(directory.resolve("index.lock"),
                 StandardOpenOption.CREATE, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
              FileLock lock = channel.lock()) {
             if (!lock.isValid()) {
-                throw new IOException("Could not lock the index");
+                throw new IOException("Не удалось заблокировать индекс");
             }
             Map<String, Document> previous = rebuild ? Map.of() : readSnapshot(index);
             Map<String, Document> current = new TreeMap<>();
@@ -90,7 +90,7 @@ final class NoteIndex {
         try {
             text = decode(content);
         } catch (CharacterCodingException error) {
-            throw new IOException("File is not valid UTF-8: " + path, error);
+            throw new IOException("Файл содержит некорректный UTF-8 · " + path, error);
         }
         Matcher words = NotesSearch.words(text);
         Map<String, Integer> terms = new HashMap<>();
@@ -105,7 +105,7 @@ final class NoteIndex {
     static List<String> lines(Path root, Document document) throws IOException {
         byte[] content = Files.readAllBytes(root.resolve(document.path()));
         if (!digest(content).equals(document.digest())) {
-            throw new IOException("File changed during search, retry the query: " + document.path());
+            throw new IOException("Файл изменился во время поиска. Повторите запрос · " + document.path());
         }
         return decode(content).lines().toList();
     }
@@ -127,7 +127,7 @@ final class NoteIndex {
             return Map.of();
         }
         if (!Files.isRegularFile(index, LinkOption.NOFOLLOW_LINKS)) {
-            throw new IOException("Index path is not a regular file: " + index);
+            throw new IOException("Путь индекса не ведёт к обычному файлу · " + index);
         }
         try (BufferedReader reader = Files.newBufferedReader(index, StandardCharsets.UTF_8)) {
             if (!VERSION.equals(reader.readLine())) {
@@ -153,28 +153,28 @@ final class NoteIndex {
     private static Document readDocument(BufferedReader reader, String header) throws IOException {
         String[] fields = header.split("\t", -1);
         if (fields.length != 3 || !fields[1].matches("[0-9a-f]{64}")) {
-            throw new IllegalArgumentException("Invalid index header");
+            throw new IllegalArgumentException("Некорректный заголовок индекса");
         }
         String path = decode(Base64.getDecoder().decode(fields[0]));
         int termCount = Integer.parseInt(fields[2]);
         if (path.isEmpty() || termCount < 0) {
-            throw new IllegalArgumentException("Invalid index document");
+            throw new IllegalArgumentException("Некорректная запись о документе");
         }
         int length = 0;
         Map<String, Integer> terms = new HashMap<>();
         for (int index = 0; index < termCount; index++) {
             String row = reader.readLine();
             if (row == null) {
-                throw new IllegalArgumentException("Incomplete index document");
+                throw new IllegalArgumentException("Неполная запись о документе");
             }
             int separator = row.indexOf('\t');
             if (separator <= 0 || separator == row.length() - 1) {
-                throw new IllegalArgumentException("Invalid index term");
+                throw new IllegalArgumentException("Некорректный поисковый термин");
             }
             int count = Integer.parseInt(row.substring(0, separator));
             String term = row.substring(separator + 1);
             if (count <= 0 || term.indexOf('\t') >= 0 || terms.putIfAbsent(term, count) != null) {
-                throw new IllegalArgumentException("Invalid term frequency");
+                throw new IllegalArgumentException("Некорректная частота термина");
             }
             length = Math.addExact(length, count);
         }

@@ -16,7 +16,7 @@
 ## Запуск
 
 ```bash
-javac -d out ReservationDemo.java ReservationTest.java
+javac -encoding UTF-8 -d out ReservationDemo.java ReservationTest.java
 java -cp out ReservationTest
 ```
 

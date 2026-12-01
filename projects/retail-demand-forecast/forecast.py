@@ -73,7 +73,7 @@ def main():
         baseline_mae=("baseline_error", "mean"), median_mae=("group_median_error", "mean"),
         model_mae=("prediction_error", "mean")
     ).to_csv(args.output / "sku_errors.csv")
-    print(f"Validation MAE: {scores}; selected leaves: {best}; test rows: {len(test)}")
+    print(f"MAE на этапе проверки модели · {scores}. Выбранное число листьев · {best}. Строк в тесте · {len(test)}")
 
 
 if __name__ == "__main__":

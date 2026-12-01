@@ -16,7 +16,7 @@ var decision = limiter.tryAcquire();
 ## Проверка
 
 ```bash
-javac -d out TokenBucket.java TokenBucketTest.java
+javac -encoding UTF-8 -d out TokenBucket.java TokenBucketTest.java
 java -cp out TokenBucketTest
 ```
 

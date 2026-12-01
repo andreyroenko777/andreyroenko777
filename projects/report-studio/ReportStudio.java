@@ -83,7 +83,7 @@ public final class ReportStudio extends JFrame {
     private record Build(ReportEngine.Result result, String history) {}
 
     private ReportStudio(Path workspace, Path examples) {
-        super("Report Studio");
+        super("Сборка отчётов из CSV");
         this.examples = examples;
         this.engine = new ReportEngine(workspace);
         this.store = new StudioStore(workspace);
@@ -128,7 +128,7 @@ public final class ReportStudio extends JFrame {
         JPanel header = new JPanel(new BorderLayout(0, 4));
         header.setBackground(INK);
         header.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
-        JLabel title = new JLabel("Report Studio");
+        JLabel title = new JLabel("Сборка отчётов из CSV");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 26f));
         title.setForeground(Color.WHITE);
         JLabel subtitle = new JLabel("Регулярные отчёты из CSV");
@@ -416,7 +416,7 @@ public final class ReportStudio extends JFrame {
 
     public static void main(String[] args) {
         if (args.length > 2) {
-            System.err.println("Usage: java ReportStudio [workspace] [examples]");
+            System.err.println("Запуск · java ReportStudio [папка данных] [папка примеров]");
             System.exit(2);
         }
         Path workspace = (args.length == 0 ? Path.of(System.getProperty("user.home"), ".report-studio")

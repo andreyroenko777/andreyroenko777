@@ -1,4 +1,4 @@
-"""Run Pantry Planner on the local computer."""
+"""Запуск приложения для меню и покупок на компьютере."""
 
 from datetime import date
 from http import HTTPStatus

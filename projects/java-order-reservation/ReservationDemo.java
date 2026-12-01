@@ -118,7 +118,7 @@ public class ReservationDemo {
 
     public static void main(String[] args) throws IOException {
         if (args.length != 1 || (!args[0].equals("inventory") && !args[0].equals("orders"))) {
-            throw new IllegalArgumentException("Run with inventory or orders");
+            throw new IllegalArgumentException("Укажите режим запуска inventory или orders");
         }
         if (args[0].equals("inventory")) {
             startInventory(8081);
