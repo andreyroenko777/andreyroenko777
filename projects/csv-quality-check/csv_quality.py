@@ -10,37 +10,41 @@ from pathlib import Path
 
 def inspect_csv(path, delimiter, key_columns):
     with path.open(encoding="utf-8-sig", newline="") as source:
-        reader = csv.reader(source, delimiter=delimiter, strict=True)
-        header = next(reader, None)
-        if not header or any(not name.strip() for name in header):
-            raise ValueError("Первая строка CSV должна содержать непустые имена столбцов")
-        if len(header) != len(set(header)):
-            raise ValueError("В заголовке CSV повторяются имена столбцов")
+        return inspect_rows(source, delimiter, key_columns)
 
-        unknown_columns = set(key_columns) - set(header)
-        if unknown_columns:
-            raise ValueError(f"Неизвестные столбцы ключа · {', '.join(sorted(unknown_columns))}")
-        key_indexes = [header.index(name) for name in key_columns]
-        missing = dict.fromkeys(header, 0)
-        keys = Counter()
-        rows = malformed_rows = missing_key_rows = 0
 
-        for row in reader:
-            rows += 1
-            if len(row) != len(header):
-                malformed_rows += 1
-                continue
+def inspect_rows(source, delimiter, key_columns):
+    reader = csv.reader(source, delimiter=delimiter, strict=True)
+    header = next(reader, None)
+    if not header or any(not name.strip() for name in header):
+        raise ValueError("Первая строка CSV должна содержать непустые имена столбцов")
+    if len(header) != len(set(header)):
+        raise ValueError("В заголовке CSV повторяются имена столбцов")
 
-            values = [value.strip() for value in row]
-            for name, value in zip(header, values):
-                missing[name] += not value
+    unknown_columns = set(key_columns) - set(header)
+    if unknown_columns:
+        raise ValueError(f"Неизвестные столбцы ключа · {', '.join(sorted(unknown_columns))}")
+    key_indexes = [header.index(name) for name in key_columns]
+    missing = dict.fromkeys(header, 0)
+    keys = Counter()
+    rows = malformed_rows = missing_key_rows = 0
 
-            if key_indexes:
-                key = tuple(values[index] for index in key_indexes)
-                if all(key):
-                    keys[key] += 1
-                else:
-                    missing_key_rows += 1
+    for row in reader:
+        rows += 1
+        if len(row) != len(header):
+            malformed_rows += 1
+            continue
+
+        values = [value.strip() for value in row]
+        for name, value in zip(header, values):
+            missing[name] += not value
+
+        if key_indexes:
+            key = tuple(values[index] for index in key_indexes)
+            if all(key):
+                keys[key] += 1
+            else:
+                missing_key_rows += 1
 
     duplicates = sum(count - 1 for count in keys.values() if count > 1)
     return {
