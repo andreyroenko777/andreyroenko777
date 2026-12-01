@@ -13,6 +13,11 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
+import javax.swing.RowFilter;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.TableRowSorter;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -42,6 +47,9 @@ public final class FolderSyncDesk extends JFrame {
     private final JTabbedPane tabs = new JTabbedPane();
     private final Rows rows = new Rows();
     private final JTable table = new JTable(rows);
+    private final TableRowSorter<Rows> sorter = new TableRowSorter<>(rows);
+    private final JTextField fileSearch = pathField("file-search");
+    private final JComboBox<String> filter = new JComboBox<>(new String[] {"Все файлы", "Можно скопировать", "Только конфликты"});
     private final JButton apply = button("apply", "Копировать отмеченные", this::apply);
     private SyncEngine.Plan plan;
     private boolean busy;
@@ -99,11 +107,26 @@ public final class FolderSyncDesk extends JFrame {
         scan.setBackground(TINT);
         commands.add(scan);
         commands.add(apply);
-        settings.add(commands, BorderLayout.SOUTH);
+        settings.add(commands, BorderLayout.CENTER);
+        JPanel filters = new JPanel(new BorderLayout(8, 0));
+        JLabel searchLabel = new JLabel("Найти по имени");
+        searchLabel.setLabelFor(fileSearch);
+        filter.setName("file-filter");
+        filter.getAccessibleContext().setAccessibleName("Фильтр по состоянию");
+        filters.add(searchLabel, BorderLayout.WEST);
+        filters.add(fileSearch, BorderLayout.CENTER);
+        filters.add(filter, BorderLayout.EAST);
+        fileSearch.getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent event) { filterRows(); }
+            @Override public void removeUpdate(DocumentEvent event) { filterRows(); }
+            @Override public void changedUpdate(DocumentEvent event) { filterRows(); }
+        });
+        filter.addActionListener(event -> filterRows());
+        settings.add(filters, BorderLayout.SOUTH);
         panel.add(settings, BorderLayout.NORTH);
 
         table.setName("preview");
-        table.setAutoCreateRowSorter(true);
+        table.setRowSorter(sorter);
         table.setFillsViewportHeight(true);
         table.setRowHeight(27);
         table.getColumnModel().getColumn(0).setMaxWidth(82);
@@ -184,11 +207,11 @@ public final class FolderSyncDesk extends JFrame {
     }
 
     private void apply() {
-        if (plan == null || rows.selected.isEmpty()) {
+        Set<Path> selected = visibleSelection();
+        if (plan == null || selected.isEmpty()) {
             return;
         }
         SyncEngine.Plan current = plan;
-        Set<Path> selected = Set.copyOf(rows.selected);
         work("Копирую отмеченные файлы…", () -> SyncEngine.copy(current, selected), result -> {
             if (result.freshPlan() == null) {
                 reset();
@@ -221,10 +244,35 @@ public final class FolderSyncDesk extends JFrame {
         tabs.setSelectedIndex(0);
     }
 
+    private void filterRows() {
+        String search = fileSearch.getText().strip().toLowerCase(java.util.Locale.ROOT);
+        int mode = filter.getSelectedIndex();
+        sorter.setRowFilter(new RowFilter<Rows, Integer>() {
+            @Override public boolean include(Entry<? extends Rows, ? extends Integer> entry) {
+                SyncEngine.Row row = rows.data.get(entry.getIdentifier());
+                if (mode == 1 && row.direction() == SyncEngine.Direction.NONE) return false;
+                if (mode == 2 && row.status() != SyncEngine.Status.CONFLICT) return false;
+                return row.relative().toString().toLowerCase(java.util.Locale.ROOT).contains(search);
+            }
+        });
+        updateApply();
+    }
+
+    private Set<Path> visibleSelection() {
+        Set<Path> matching = new HashSet<>();
+        for (int index = 0; index < rows.data.size(); index++) {
+            Path relative = rows.data.get(index).relative();
+            if (rows.selected.contains(relative) && table.convertRowIndexToView(index) >= 0) matching.add(relative);
+        }
+        return matching;
+    }
+
     private void updateApply() {
-        int count = rows.selected.size();
+        int count = visibleSelection().size();
+        int hidden = rows.selected.size() - count;
         apply.setEnabled(!busy && plan != null && count > 0);
-        apply.setText(count == 0 ? "Копировать отмеченные" : "Копировать отмеченные (" + count + ")");
+        String label = count == 0 ? "Копировать отмеченные" : "Копировать отмеченные (" + count + ")";
+        apply.setText(hidden == 0 ? label : label + " · скрыто " + hidden);
     }
 
     private void setBusy(boolean value) {
@@ -233,6 +281,8 @@ public final class FolderSyncDesk extends JFrame {
         left.setEnabled(!value);
         right.setEnabled(!value);
         table.setEnabled(!value);
+        fileSearch.setEnabled(!value);
+        filter.setEnabled(!value);
         updateApply();
     }
 

@@ -83,3 +83,5 @@ small,.secondary { color: var(--muted); font-size: .82rem; }
   .panel { padding: 15px; }
   .ingredient { grid-template-columns: minmax(0,1fr) 100px auto; gap: 5px; }
 }
+
+#shopping-period { margin: .25rem 0 .6rem; width: 100%; }

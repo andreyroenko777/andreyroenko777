@@ -303,6 +303,29 @@ $("#demo").addEventListener("click", () => {
   });
 });
 
+function csvText(value) {
+  const text = String(value);
+  const safe = /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
+  return '"' + safe.replaceAll('"', '""') + '"';
+}
+
+$("#export").addEventListener("click", () => {
+  if (!currentResult || $("#results").hidden) return;
+  const {comparison, result} = currentResult;
+  const header = ["Сравнение", "Срок, мес.", "Вариант", "Покупка и доставка, ₽", "Регулярные расходы, ₽", "Итого, ₽", "Источник"];
+  const rows = result.options.map((amounts, index) => {
+    const option = comparison.options[index];
+    return [comparison.title, comparison.months, option.name, amounts.purchase, amounts.recurring, amounts.total, option.url];
+  });
+  const csv = [header, ...rows].map(row => row.map(csvText).join(";")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\ufeff", csv, "\r\n"], {type: "text/csv;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "purchase-comparison.csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
 window.addEventListener("resize", drawChart);
 startNew();
 perform(listSaved);

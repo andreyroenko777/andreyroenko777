@@ -77,6 +77,7 @@ public final class ReportStudio extends JFrame {
     private final JTabbedPane tabs = new JTabbedPane();
     private final List<JButton> controls = new ArrayList<>();
     private final JButton export = button("export", "Экспортировать HTML", this::exportReport);
+    private final JButton exportCsv = button("export-csv", "Экспортировать CSV", this::exportCsvReport);
     private ReportEngine.Result completed;
     private ReportEngine.Template completedTemplate;
 
@@ -196,7 +197,7 @@ public final class ReportStudio extends JFrame {
         tabs.addTab("История", new JScrollPane(history));
         panel.add(tabs, BorderLayout.CENTER);
         JPanel actions = new JPanel(new BorderLayout());
-        actions.add(export, BorderLayout.EAST);
+        actions.add(buttonBar(export, exportCsv), BorderLayout.EAST);
         panel.add(actions, BorderLayout.SOUTH);
         return panel;
     }
@@ -323,6 +324,7 @@ public final class ReportStudio extends JFrame {
         completedTemplate = null;
         preview.setDataVector(new Object[0][], new String[] {"Группа", "Строки", "Сумма"});
         export.setEnabled(false);
+        exportCsv.setEnabled(false);
     }
 
     private void busy(boolean value) {
@@ -333,6 +335,7 @@ public final class ReportStudio extends JFrame {
         templates.setEnabled(!value);
         sourceList.setEnabled(!value);
         export.setEnabled(!value && completed != null);
+        exportCsv.setEnabled(!value && completed != null);
     }
 
     private void buildReport() {
@@ -403,6 +406,18 @@ public final class ReportStudio extends JFrame {
             diagnostics.append("\n\nHTML сохранён в " + saved);
             tabs.setSelectedIndex(1);
             status.setText("HTML-отчёт сохранён. Путь указан в диагностике.");
+        } catch (IOException | UncheckedIOException error) {
+            showError(error);
+        }
+    }
+
+    private void exportCsvReport() {
+        if (completed == null) return;
+        try {
+            Path saved = store.exportCsv(completedTemplate, completed);
+            diagnostics.append("\n\nCSV сохранён в " + saved);
+            tabs.setSelectedIndex(1);
+            status.setText("CSV-отчёт сохранён. Путь указан в диагностике.");
         } catch (IOException | UncheckedIOException error) {
             showError(error);
         }

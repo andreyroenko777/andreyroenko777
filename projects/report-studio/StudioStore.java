@@ -73,6 +73,23 @@ final class StudioStore {
         return output;
     }
 
+    Path exportCsv(ReportEngine.Template template, ReportEngine.Result result) throws IOException {
+        StringBuilder csv = new StringBuilder("\ufeff");
+        csv.append(csvField(template.group())).append(";Строки;").append(csvField(template.measure())).append("\r\n");
+        result.groups().forEach((group, total) -> csv.append(csvField(group)).append(';')
+                .append(total.count()).append(';').append(total.amount().toPlainString().replace('.', ',')).append("\r\n"));
+        Path output = workspace.resolve("exports").resolve("report-" + Instant.now().toEpochMilli()
+                + "-" + UUID.randomUUID() + ".csv");
+        ReportEngine.atomicWrite(output, csv.toString());
+        return output;
+    }
+
+    private static String csvField(String value) {
+        String leading = value.stripLeading();
+        if (!leading.isEmpty() && "=+-@".indexOf(leading.charAt(0)) >= 0) value = "'" + value;
+        return "\"" + value.replace("\"", "\"\"") + "\"";
+    }
+
     private Path templatePath(String name) {
         return workspace.resolve("templates").resolve(ReportEngine.key(name) + ".properties");
     }

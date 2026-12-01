@@ -76,9 +76,16 @@ public final class ReportStudioTest {
         }
         require(exported.contains("<tr><td>A</td><td>3</td><td>22.5</td></tr>"), exported);
 
+        click(first, "export-csv");
+        try (var reports = Files.list(workspace.resolve("exports"))) {
+            String csv = Files.readString(reports.filter(path -> path.toString().endsWith(".csv")).findFirst().orElseThrow());
+            require(csv.contains("\"A\";3;22,5"), csv);
+        }
+
         Files.writeString(b, "category,units\nA,broken\n");
         build(first);
         require(!onUi(() -> button(first, "export").isEnabled()), "Export allowed after error");
+        require(!onUi(() -> button(first, "export-csv").isEnabled()), "CSV export allowed after error");
         require(diagnostic(first).contains("wave-b.csv") && diagnostic(first).contains("строка 2"),
                 diagnostic(first));
 

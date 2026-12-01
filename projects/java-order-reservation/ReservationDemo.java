@@ -16,8 +16,30 @@ public class ReservationDemo {
     record Reservation(String sku, int quantity, int status) {}
 
     static final class Inventory {
+        private final InventoryFile store;
         private final Map<String, Integer> stock = new HashMap<>(Map.of("book", 5));
         private final Map<String, Reservation> requests = new HashMap<>();
+
+        Inventory() {
+            store = null;
+        }
+
+        Inventory(InventoryFile store) throws IOException {
+            this.store = store;
+            store.load(stock, requests);
+        }
+
+        synchronized Map<String, Integer> stock() {
+            return new java.util.TreeMap<>(stock);
+        }
+
+        synchronized int restock(String sku, int quantity) {
+            var nextStock = new HashMap<>(stock);
+            long available = (long) nextStock.getOrDefault(sku, 0) + quantity;
+            if (available > 1_000_000) return 409;
+            nextStock.put(sku, (int) available);
+            return commit(nextStock, requests) ? 201 : 503;
+        }
 
         synchronized int reserve(String id, String sku, int quantity) {
             Reservation previous = requests.get(id);
@@ -28,18 +50,38 @@ public class ReservationDemo {
                 return 409;
             }
 
-            Integer available = stock.get(sku);
+            var nextStock = new HashMap<>(stock);
+            Integer available = nextStock.get(sku);
             int status;
             if (available == null) {
                 status = 404;
             } else if (available < quantity) {
                 status = 409;
             } else {
-                stock.put(sku, available - quantity);
+                nextStock.put(sku, available - quantity);
                 status = 201;
             }
-            requests.put(id, new Reservation(sku, quantity, status));
-            return status;
+            var nextRequests = new HashMap<>(requests);
+            nextRequests.put(id, new Reservation(sku, quantity, status));
+            return commit(nextStock, nextRequests) ? status : 503;
+        }
+
+        private boolean commit(Map<String, Integer> nextStock, Map<String, Reservation> nextRequests) {
+            if (store != null) {
+                try {
+                    store.save(nextStock, nextRequests);
+                } catch (IOException error) {
+                    System.err.println("Не удалось сохранить состояние склада · " + error.getMessage());
+                    return false;
+                }
+            }
+            stock.clear();
+            stock.putAll(nextStock);
+            if (nextRequests != requests) {
+                requests.clear();
+                requests.putAll(nextRequests);
+            }
+            return true;
         }
     }
 
@@ -74,7 +116,10 @@ public class ReservationDemo {
     }
 
     static HttpServer startInventory(int port) throws IOException {
-        var inventory = new Inventory();
+        return startInventory(port, new Inventory());
+    }
+
+    static HttpServer startInventory(int port, Inventory inventory) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.createContext("/reservations", exchange -> {

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Остатки и резервирование</title>
+  <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script>
+</head>
+<body>
+  <header><div class="page"><h1>Остатки и резервирование</h1>
+    <p>Учитывайте поставки и резервируйте товары под конкретные заказы.</p></div></header>
+  <main class="page">
+    <section class="card">
+      <div class="actions"><h2>Доступные остатки</h2><button class="secondary" id="refresh">Обновить</button></div>
+      <p id="stock-status" role="status"></p>
+      <div class="scroll"><table><thead><tr><th scope="col">Артикул</th><th scope="col">Доступно</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <div class="layout">
+      <form class="card" data-action="reserve">
+        <h2>Зарезервировать товар</h2>
+        <label>Номер заказа <input name="id" maxlength="64" required pattern="[A-Za-z0-9\-]+" placeholder="order-102"></label>
+        <label>Артикул <input name="sku" maxlength="32" required pattern="[A-Za-z0-9\-]+" list="items"></label>
+        <label>Количество <input name="quantity" type="number" min="1" max="999999" value="1" required></label>
+        <button type="submit">Зарезервировать</button>
+        <p role="status"></p>
+      </form>
+      <form class="card" data-action="restock">
+        <h2>Учесть поставку</h2>
+        <label>Артикул <input name="sku" maxlength="32" required pattern="[A-Za-z0-9\-]+" placeholder="book" list="items"></label>
+        <label>Количество <input name="quantity" type="number" min="1" max="999999" value="1" required></label>
+        <button type="submit">Добавить на склад</button>
+        <p role="status"></p>
+      </form>
+    </div>
+    <datalist id="items"></datalist>
+  </main>
+</body>
+</html>

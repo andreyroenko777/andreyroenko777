@@ -62,11 +62,17 @@ public final class FolderSyncDeskTest {
         require(state(first, "Задание.txt").equals("Новый файл"), "Missing new file");
         if (screenshot != null) capture(first, screenshot);
 
+        select(first, "Задание.txt");
+        onUi(() -> {
+            find(first, "file-search", JTextField.class).setText("новый конспект");
+            require(find(first, "preview", JTable.class).getRowCount() == 1, "Name search did not filter the plan");
+            return null;
+        });
         select(first, Path.of("Материалы", "Новый конспект.txt").toString());
         run(first, "apply");
         require(Files.readString(right.resolve("Материалы/Новый конспект.txt")).equals("Учебный текст A\n"),
                 "Selected file was not copied");
-        require(!Files.exists(left.resolve("Задание.txt")), "Unselected file was copied");
+        require(!Files.exists(left.resolve("Задание.txt")), "Selected file hidden by the filter was copied");
         require(log(first).contains("Слева направо"), log(first));
         onUi(() -> { first.dispose(); return null; });
 

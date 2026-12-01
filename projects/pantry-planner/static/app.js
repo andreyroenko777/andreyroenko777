@@ -38,7 +38,7 @@ function status(message, error = false) {
 
 function syncControls() {
   $("#demo").disabled = busy || !pantry || pantry.products.length > 0;
-  $("#download").disabled = busy || !pantry?.shopping.length;
+  $("#download").disabled = busy || !shoppingItems().length;
   $("#ingredient-add").disabled = busy || !pantry?.products.length || ingredients.children.length >= 20;
   mealForm.querySelector('button[type="submit"]').disabled = busy || !pantry?.products.length;
   ingredients.querySelectorAll(".ingredient-remove").forEach((button) => {
@@ -125,11 +125,32 @@ function renderLots() {
   }
 }
 
+function shoppingItems() {
+  if (!pantry) return [];
+  const period = $("#shopping-period").value;
+  if (period === "all") return pantry.shopping;
+  const boundary = new Date(pantry.today + "T00:00:00Z");
+  boundary.setUTCDate(boundary.getUTCDate() + (period === "week" ? 6 : 0));
+  const until = boundary.toISOString().slice(0, 10);
+  const items = new Map();
+  for (const meal of pantry.meals) {
+    if (meal.day > until || !meal.allocation) continue;
+    for (const ingredient of meal.allocation) {
+      if (!ingredient.missing) continue;
+      const item = items.get(ingredient.product_id) ?? {name: ingredient.name, unit: ingredient.unit, qty: 0};
+      item.qty += ingredient.missing;
+      items.set(ingredient.product_id, item);
+    }
+  }
+  return [...items.values()].sort((a, b) => a.name.localeCompare(b.name, "ru"));
+}
+
 function renderShopping() {
   const list = $("#shopping");
   list.replaceChildren();
-  if (!pantry.shopping.length) list.append(node("li", "Для запланированных блюд покупок пока нет.", "empty"));
-  for (const item of pantry.shopping) {
+  const items = shoppingItems();
+  if (!items.length) list.append(node("li", "На выбранный период покупать ничего не нужно.", "empty"));
+  for (const item of items) {
     const row = node("li");
     row.append(node("span", item.name), node("strong", quantity(item.qty, item.unit)));
     list.append(row);
@@ -238,8 +259,9 @@ $("#demo").addEventListener("click", async () => {
   }
 });
 $("#ingredient-add").addEventListener("click", () => addIngredient());
+$("#shopping-period").addEventListener("change", () => { renderShopping(); syncControls(); });
 $("#download").addEventListener("click", () => {
-  const text = pantry.shopping.map((item) => item.name + " — " + quantity(item.qty, item.unit)).join("\n");
+  const text = shoppingItems().map((item) => item.name + " — " + quantity(item.qty, item.unit)).join("\n");
   const url = URL.createObjectURL(new Blob([text + "\n"], {type: "text/plain;charset=utf-8"}));
   const link = document.createElement("a");
   link.href = url;
