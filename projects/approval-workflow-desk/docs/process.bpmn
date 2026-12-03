@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="PurchasingDefinitions" targetNamespace="urn:portfolio:approvals">
+  <bpmn:process id="Purchasing" name="Согласование закупки" isExecutable="false">
+    <bpmn:startEvent id="start" name="Начало">
+      <bpmn:outgoing>edge0</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="submit" name="Автор подаёт заявку">
+      <bpmn:incoming>edge0</bpmn:incoming>
+      <bpmn:outgoing>edge1</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="lead" name="Решение руководителя">
+      <bpmn:incoming>edge1</bpmn:incoming>
+      <bpmn:outgoing>edge2</bpmn:outgoing>
+      <bpmn:incoming>edge12</bpmn:incoming>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="leadChoice" name="Решение">
+      <bpmn:incoming>edge2</bpmn:incoming>
+      <bpmn:outgoing>edge3</bpmn:outgoing>
+      <bpmn:outgoing>edge4</bpmn:outgoing>
+      <bpmn:outgoing>edge5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="route" name="Нужны финансы?">
+      <bpmn:incoming>edge3</bpmn:incoming>
+      <bpmn:outgoing>edge6</bpmn:outgoing>
+      <bpmn:outgoing>edge7</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="finance" name="Финансовое согласование">
+      <bpmn:incoming>edge6</bpmn:incoming>
+      <bpmn:outgoing>edge8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="financeChoice" name="Решение">
+      <bpmn:incoming>edge8</bpmn:incoming>
+      <bpmn:outgoing>edge9</bpmn:outgoing>
+      <bpmn:outgoing>edge10</bpmn:outgoing>
+      <bpmn:outgoing>edge11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="approved" name="Согласовано">
+      <bpmn:incoming>edge7</bpmn:incoming>
+      <bpmn:incoming>edge9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="rejected" name="Отклонено">
+      <bpmn:incoming>edge4</bpmn:incoming>
+      <bpmn:incoming>edge10</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="revision" name="Автор уточняет обоснование">
+      <bpmn:incoming>edge5</bpmn:incoming>
+      <bpmn:incoming>edge11</bpmn:incoming>
+      <bpmn:outgoing>edge12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="edge0" sourceRef="start" targetRef="submit"/>
+    <bpmn:sequenceFlow id="edge1" sourceRef="submit" targetRef="lead"/>
+    <bpmn:sequenceFlow id="edge2" sourceRef="lead" targetRef="leadChoice"/>
+    <bpmn:sequenceFlow id="edge3" sourceRef="leadChoice" targetRef="route" name="Согласовать"/>
+    <bpmn:sequenceFlow id="edge4" sourceRef="leadChoice" targetRef="rejected" name="Отклонить"/>
+    <bpmn:sequenceFlow id="edge5" sourceRef="leadChoice" targetRef="revision" name="Вернуть"/>
+    <bpmn:sequenceFlow id="edge6" sourceRef="route" targetRef="finance" name="Да"/>
+    <bpmn:sequenceFlow id="edge7" sourceRef="route" targetRef="approved" name="Нет"/>
+    <bpmn:sequenceFlow id="edge8" sourceRef="finance" targetRef="financeChoice"/>
+    <bpmn:sequenceFlow id="edge9" sourceRef="financeChoice" targetRef="approved" name="Согласовать"/>
+    <bpmn:sequenceFlow id="edge10" sourceRef="financeChoice" targetRef="rejected" name="Отклонить"/>
+    <bpmn:sequenceFlow id="edge11" sourceRef="financeChoice" targetRef="revision" name="Вернуть"/>
+    <bpmn:sequenceFlow id="edge12" sourceRef="revision" targetRef="lead" name="Отправить повторно"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="PurchasingDiagram">
+    <bpmndi:BPMNPlane id="PurchasingPlane" bpmnElement="Purchasing">
+      <bpmndi:BPMNShape id="start_shape" bpmnElement="start">
+        <dc:Bounds x="75" y="140" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="submit_shape" bpmnElement="submit">
+        <dc:Bounds x="145" y="120" width="145" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lead_shape" bpmnElement="lead">
+        <dc:Bounds x="330" y="120" width="150" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="leadChoice_shape" bpmnElement="leadChoice" isMarkerVisible="true">
+        <dc:Bounds x="535" y="133" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="route_shape" bpmnElement="route" isMarkerVisible="true">
+        <dc:Bounds x="665" y="133" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="finance_shape" bpmnElement="finance">
+        <dc:Bounds x="770" y="120" width="150" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="financeChoice_shape" bpmnElement="financeChoice" isMarkerVisible="true">
+        <dc:Bounds x="970" y="133" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="approved_shape" bpmnElement="approved">
+        <dc:Bounds x="1145" y="140" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="rejected_shape" bpmnElement="rejected">
+        <dc:Bounds x="1145" y="300" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="revision_shape" bpmnElement="revision">
+        <dc:Bounds x="420" y="380" width="160" height="76"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge0_diagram" bpmnElement="edge0">
+        <di:waypoint x="111" y="158"/>
+        <di:waypoint x="145" y="158"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge1_diagram" bpmnElement="edge1">
+        <di:waypoint x="290" y="158"/>
+        <di:waypoint x="330" y="158"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge2_diagram" bpmnElement="edge2">
+        <di:waypoint x="480" y="158"/>
+        <di:waypoint x="535" y="158"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge3_diagram" bpmnElement="edge3">
+        <di:waypoint x="585" y="158"/>
+        <di:waypoint x="665" y="158"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge4_diagram" bpmnElement="edge4">
+        <di:waypoint x="560" y="183"/>
+        <di:waypoint x="560" y="280"/>
+        <di:waypoint x="1115" y="280"/>
+        <di:waypoint x="1115" y="318"/>
+        <di:waypoint x="1145" y="318"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge5_diagram" bpmnElement="edge5">
+        <di:waypoint x="535" y="158"/>
+        <di:waypoint x="505" y="158"/>
+        <di:waypoint x="505" y="380"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge6_diagram" bpmnElement="edge6">
+        <di:waypoint x="715" y="158"/>
+        <di:waypoint x="770" y="158"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge7_diagram" bpmnElement="edge7">
+        <di:waypoint x="690" y="133"/>
+        <di:waypoint x="690" y="60"/>
+        <di:waypoint x="1163" y="60"/>
+        <di:waypoint x="1163" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge8_diagram" bpmnElement="edge8">
+        <di:waypoint x="920" y="158"/>
+        <di:waypoint x="970" y="158"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge9_diagram" bpmnElement="edge9">
+        <di:waypoint x="1020" y="158"/>
+        <di:waypoint x="1145" y="158"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge10_diagram" bpmnElement="edge10">
+        <di:waypoint x="995" y="183"/>
+        <di:waypoint x="995" y="318"/>
+        <di:waypoint x="1145" y="318"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge11_diagram" bpmnElement="edge11">
+        <di:waypoint x="970" y="158"/>
+        <di:waypoint x="947" y="158"/>
+        <di:waypoint x="947" y="418"/>
+        <di:waypoint x="580" y="418"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge12_diagram" bpmnElement="edge12">
+        <di:waypoint x="420" y="418"/>
+        <di:waypoint x="366" y="418"/>
+        <di:waypoint x="366" y="196"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

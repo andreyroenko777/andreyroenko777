@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход · Согласование заявок</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="login card">
+    <h1>Согласование заявок</h1>
+    <p>Войдите под своей ролью. Локальные учётные записи находятся в папке данных приложения.</p>
+    <p th:if="${param.error}" class="error" role="alert">Проверьте имя пользователя и пароль.</p>
+    <p th:if="${param.logout}" role="status">Вы вышли из приложения.</p>
+    <form th:action="@{/login}" method="post">
+      <label>Имя пользователя <input name="username" autocomplete="username" required autofocus></label>
+      <label>Пароль <input type="password" name="password" autocomplete="current-password" required></label>
+      <button>Войти</button>
+    </form>
+  </main>
+</body>
+</html>
