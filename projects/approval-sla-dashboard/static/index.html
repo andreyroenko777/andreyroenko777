@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дашборд сроков обработки заявок</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="page toolbar">
+      <div><h1>Сроки обработки заявок</h1><p>Найдите этапы с просрочкой и разберите, что происходило с каждой заявкой.</p></div>
+      <button id="demo" class="secondary" type="button">Загрузить пример</button>
+    </div>
+  </header>
+  <main class="page workspace">
+    <aside class="sidebar" aria-label="Загрузки">
+      <form class="card" id="import">
+        <h2>Загрузить журнал</h2>
+        <label for="file">Выберите CSV</label>
+        <input id="file" type="file" accept=".csv,text/csv">
+        <p id="file-status" class="muted" role="status">Поддерживается журнал согласования в UTF-8.</p>
+        <details id="paste"><summary>Вставить CSV текстом</summary>
+          <label for="text">Содержимое CSV</label>
+          <textarea id="text" name="text" rows="6" spellcheck="false"></textarea>
+        </details>
+        <label for="name">Название загрузки</label>
+        <input id="name" name="name" maxlength="160" placeholder="Например, журнал за ноябрь" required>
+        <label for="as-of">Срез, UTC</label>
+        <input id="as-of" name="as_of" type="datetime-local" step="1">
+        <small>Пустое поле означает текущее время.</small>
+        <button id="load" type="submit">Построить отчёт</button>
+      </form>
+      <section class="card">
+        <h2>История загрузок</h2>
+        <div id="history"></div>
+      </section>
+    </aside>
+    <div class="main">
+      <p class="notice" role="status" id="status"></p>
+      <p id="empty" class="card">Загрузите журнал или откройте пример, чтобы увидеть отчёт.</p>
+      <div id="report" hidden>
+        <section class="card">
+          <div class="toolbar"><div><h2 id="report-name"></h2><p id="snapshot" class="muted"></p></div>
+            <a id="export" class="secondary" href="#">Скачать витрину CSV</a></div>
+          <form id="filters" class="filters">
+            <div><label for="stage">Этап</label><select id="stage" name="stage"><option value="">Все этапы</option>
+              <option value="LEAD_REVIEW">У руководителя</option>
+              <option value="FINANCE_REVIEW">Финансовое согласование</option>
+            </select></div>
+            <div><label for="start">Дата входа с</label><input id="start" type="date" name="start"></div>
+            <div><label for="end">По</label><input id="end" type="date" name="end"></div>
+            <button type="submit">Применить</button>
+            <button type="button" class="secondary" id="reset-filters">Сбросить</button>
+          </form>
+          <div class="metrics" id="metrics"></div>
+          <p class="muted">Медиана, P90 и доля просрочек рассчитаны по закрытым этапам. Открытое ожидание считается на дату среза.</p>
+          <section aria-labelledby="breakdown-title">
+            <h3 id="breakdown-title">Просрочка по этапам</h3>
+            <div class="breakdown" id="breakdown"></div>
+          </section>
+        </section>
+        <details class="card" id="quality">
+          <summary>Качество загрузки</summary>
+          <div id="counts"></div>
+          <ol id="issues"></ol>
+        </details>
+        <section class="card" aria-labelledby="rows-title">
+          <h3 id="rows-title">Эпизоды согласования</h3>
+          <p id="rows-empty" hidden>По выбранным условиям этапов нет.</p>
+          <div class="table-wrap" id="rows-wrap" tabindex="0">
+            <table><thead><tr><th scope="col">Заявка</th><th scope="col">Этап</th><th scope="col">Вход, UTC</th>
+              <th scope="col">Длительность, ч</th><th scope="col">Срок</th></tr></thead><tbody id="rows"></tbody></table>
+          </div>
+          <div class="toolbar pager" id="pager">
+            <button class="secondary" id="prev" type="button">Назад</button>
+            <span id="page-info"></span>
+            <button class="secondary" id="next" type="button">Далее</button>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="timeline-title" id="timeline" tabindex="-1" hidden>
+          <h3 id="timeline-title"></h3><ol id="timeline-events"></ol>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
