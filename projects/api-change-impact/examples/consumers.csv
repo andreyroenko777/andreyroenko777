@@ -1,0 +1,6 @@
+method,path,consumer
+POST,/bookings,Бот записи
+POST,/bookings,Личный кабинет
+GET,/bookings,Личный кабинет
+GET,/slots/legacy,Виджет расписания
+GET,/archive,Внутренний отчёт

@@ -1,0 +1,51 @@
+openapi: 3.1.0
+info:
+  title: Учебная запись
+  version: 1.0.0
+paths:
+  /bookings:
+    post:
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewBooking'
+      responses:
+        '201':
+          description: Создана запись
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+    get:
+      operationId: listBookings
+      responses:
+        '200':
+          description: Список записей
+  /slots/legacy:
+    get:
+      responses:
+        '200':
+          description: Доступные окна старого формата
+components:
+  schemas:
+    NewBooking:
+      type: object
+      required: [slot, channel]
+      properties:
+        slot:
+          type: string
+        channel:
+          type: string
+          enum: [portal, bot]
+    Booking:
+      type: object
+      required: [state, confirmation]
+      properties:
+        state:
+          type: string
+          enum: [created, confirmed]
+        confirmation:
+          type: string

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Карта влияния изменений API</title>
+  <link rel="stylesheet" href="/static/style.css"><script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header><div class="page toolbar">
+    <div><h1>Карта влияния изменений API</h1><p>Сравните контракты OpenAPI и подготовьте проверку затронутых интеграций.</p></div>
+    <button class="secondary" id="demo" type="button">Загрузить пример</button>
+  </div></header>
+  <main class="page">
+    <form class="card" id="input">
+      <h2>Новое сравнение</h2>
+      <label for="name">Название отчёта</label>
+      <input id="name" name="name" maxlength="160" placeholder="Например, выпуск API записи на занятия" required>
+      <div class="inputs">
+        <div>
+          <label for="old">Исходная версия OpenAPI</label>
+          <input type="file" id="old-file" data-target="old" accept=".json,.yaml,.yml" aria-label="Загрузить исходный файл">
+          <textarea id="old" name="old" rows="6" placeholder="JSON или YAML" required spellcheck="false"></textarea>
+        </div>
+        <div>
+          <label for="new">Новая версия OpenAPI</label>
+          <input type="file" id="new-file" data-target="new" accept=".json,.yaml,.yml" aria-label="Загрузить новый файл">
+          <textarea id="new" name="new" rows="6" placeholder="JSON или YAML" required spellcheck="false"></textarea>
+        </div>
+      </div>
+      <details id="registry">
+        <summary>Справочник потребителей</summary>
+        <label for="consumers">Загрузите или вставьте CSV со столбцами method,path,consumer</label>
+        <input type="file" id="consumers-file" data-target="consumers" accept=".csv,text/csv" aria-label="Загрузить список потребителей">
+        <textarea id="consumers" name="consumers" rows="4" placeholder="method,path,consumer" spellcheck="false"></textarea>
+      </details>
+      <div class="actions"><button id="analyze" type="submit">Сравнить версии</button><p id="status" role="status"></p></div>
+    </form>
+    <div class="workspace">
+      <section id="report" class="card" tabindex="-1" aria-labelledby="report-name" hidden>
+        <div class="toolbar"><div><h2 id="report-name"></h2><p id="info" class="muted"></p></div>
+          <a id="download" href="#" class="secondary">Скачать весь отчёт CSV</a></div>
+        <div id="metrics" class="metrics"></div>
+        <div id="matrix"></div>
+        <div class="filters">
+          <div><label for="level">Влияние</label><select id="level">
+            <option value="">Любое</option><option value="breaking">Несовместимо</option>
+            <option value="review">Нужна проверка</option><option value="compatible">Совместимо</option>
+          </select></div>
+          <div><label for="search">Операция или потребитель</label><input id="search" type="search" placeholder="Например, бот"></div>
+        </div>
+        <p id="count" role="status"></p>
+        <div id="changes"></div>
+        <section id="unmatched" hidden><h3>Операции из справочника без совпадений</h3><ul id="unmatched-list"></ul></section>
+      </section>
+      <p class="card" id="empty">Сравните версии или откройте результат из истории.</p>
+      <aside class="card"><h2>История сравнений</h2><div id="history"></div></aside>
+    </div>
+  </main>
+</body>
+</html>
