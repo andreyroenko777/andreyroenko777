@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сверка модели данных</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='files.js') }}" defer></script>
+</head>
+<body>
+  <header>
+    <div class="page masthead">
+      <div>
+        <h1>Сверка модели данных</h1>
+        <p>Проверьте, как согласованная модель отражена в SQL-схеме PostgreSQL.</p>
+      </div>
+      <a class="button secondary" href="{{ url_for('index', example=1, _anchor='form') }}">Загрузить пример</a>
+    </div>
+  </header>
+  <main class="page layout">
+    <div>
+      {% if error %}<p role="alert" class="alert" id="error">{{ error }}</p>{% endif %}
+      {% if report %}
+      {% set result = report.result %}
+      <section class="panel" id="report" aria-labelledby="report-title">
+        <div class="row heading">
+          <div>
+            <h2 id="report-title">{{ report.title }}</h2>
+            <p class="muted">{{ result.model_tables }} табл. в модели · {{ result.sql_tables }} табл. в SQL</p>
+          </div>
+          <a class="button secondary" href="{{ url_for('download', identifier=report.id) }}">Скачать CSV</a>
+        </div>
+        <p class="verdict" data-review="{{ 'true' if result.counts.review else 'false' }}">{{ result.verdict }}</p>
+        <ul class="metrics" aria-label="Итог сверки">
+          {% for code, label in labels.items() %}
+          <li><strong>{{ result.counts[code] }}</strong><span>{{ label }}</span></li>
+          {% endfor %}
+        </ul>
+        <form class="row filters" method="get" action="{{ url_for('view_report', identifier=report.id, _anchor='report') }}">
+          <div><label for="level">Категория</label>
+          <select id="level" name="level">
+            <option value="">Все категории</option>
+            {% for code, label in labels.items() %}
+            <option value="{{ code }}" {% if code == level %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select></div>
+          <div><label for="q">Поиск по отчёту</label><input id="q" name="q" maxlength="120" type="search" value="{{ search }}" placeholder="Например, enrollments"></div>
+          <button type="submit">Применить</button>
+        </form>
+        <h3>Матрица расхождений</h3>
+        {% if findings %}
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Строки отчёта">
+          <table>
+            <thead><tr><th>Объект и правило</th><th>По модели</th><th>В SQL</th><th>Что проверить</th></tr></thead>
+            <tbody>
+            {% for finding in findings %}
+              <tr class="{{ finding.level }}">
+                <td><span class="category">{{ labels[finding.level] }}</span><br><strong>{{ finding.rule }}</strong><br><code>{{ finding.location }}</code></td>
+                <td>{{ finding.expected }}</td><td>{{ finding.actual }}</td><td>{{ finding.check }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="muted">{{ "По этому фильтру строк нет." if search or level else "По поддерживаемым правилам расхождений нет." }}</p>
+        {% endif %}
+        <details class="relations">
+          <summary>Связи по модели · {{ result.links|length }}</summary>
+          {% if result.links %}<ul>
+            {% for link in result.links %}
+            <li><code>{{ link.table }} {{ link.columns }} → {{ link.target }} {{ link.references }}</code>
+            <small>{{ "Найдена в SQL" if link.found else "Расхождение" }}{% if result.counts.review %} · предварительно{% endif %}</small></li>
+            {% endfor %}
+          </ul>{% else %}<p class="muted">В модели нет внешних ключей.</p>{% endif %}
+        </details>
+      </section>
+      {% endif %}
+      <form class="panel" id="form" method="post" action="{{ url_for('create_report') }}">
+        <h2>Новая сверка</h2>
+        <div class="title-input">
+          <label for="title">Название отчёта</label>
+          <input id="title" name="title" required maxlength="120" value="{{ inputs.get('title', '') }}" placeholder="Например, релиз расписания">
+        </div>
+        <div class="editors">
+          <div>
+            <label for="model">Модель данных · JSON</label>
+            <input id="model-file" type="file" accept=".json,application/json" data-target="model" aria-label="Загрузить файл модели">
+            <textarea name="model" id="model" rows="8" required spellcheck="false" placeholder="Вставьте JSON или загрузите файл">{{ inputs.get('model', '') }}</textarea>
+          </div>
+          <div>
+            <label for="sql">Снимок схемы · SQL</label>
+            <input id="sql-file" type="file" accept=".sql,text/plain" data-target="sql" aria-label="Загрузить файл SQL">
+            <textarea name="sql" id="sql" rows="8" required spellcheck="false" placeholder="Вставьте CREATE TABLE или загрузите файл">{{ inputs.get('sql', '') }}</textarea>
+          </div>
+        </div>
+        <div class="row submit"><button type="submit">Сверить и сохранить</button><p class="muted" id="file-status" role="status">Файлы в UTF-8. До 350 КБ каждый.</p></div>
+      </form>
+    </div>
+    <aside class="panel" aria-labelledby="history">
+      <h2 id="history">История</h2>
+      {% if history %}
+      <ul class="history">
+        {% for previous in history %}
+        <li><a href="{{ url_for('view_report', identifier=previous.id, _anchor='report') }}"{% if report and report.id == previous.id %} aria-current="page"{% endif %}>{{ previous.title }}</a>
+          <time datetime="{{ previous.created }}">{{ previous.created[:16]|replace("T", " ") }} UTC</time></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">Сохранённые сверки появятся здесь.</p>{% endif %}
+    </aside>
+  </main>
+</body>
+</html>

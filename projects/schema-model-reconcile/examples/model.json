@@ -1,0 +1,91 @@
+{
+  "tables": [
+    {
+      "name": "public.members",
+      "columns": {
+        "id": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "name": {
+          "type": "text",
+          "nullable": false
+        }
+      },
+      "primary_key": [
+        "id"
+      ]
+    },
+    {
+      "name": "public.sessions",
+      "columns": {
+        "course_id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "number": {
+          "type": "integer",
+          "nullable": false
+        }
+      },
+      "primary_key": [
+        "course_id",
+        "number"
+      ]
+    },
+    {
+      "name": "public.enrollments",
+      "columns": {
+        "member_id": {
+          "type": "bigint",
+          "nullable": false
+        },
+        "course_id": {
+          "type": "integer",
+          "nullable": false
+        },
+        "session_no": {
+          "type": "integer",
+          "nullable": false
+        },
+        "note": {
+          "type": "varchar(80)",
+          "nullable": true
+        }
+      },
+      "primary_key": [
+        "member_id",
+        "course_id",
+        "session_no"
+      ],
+      "unique": [
+        [
+          "member_id",
+          "course_id"
+        ]
+      ],
+      "foreign_keys": [
+        {
+          "columns": [
+            "member_id"
+          ],
+          "table": "public.members",
+          "references": [
+            "id"
+          ]
+        },
+        {
+          "columns": [
+            "course_id",
+            "session_no"
+          ],
+          "table": "public.sessions",
+          "references": [
+            "course_id",
+            "number"
+          ]
+        }
+      ]
+    }
+  ]
+}
