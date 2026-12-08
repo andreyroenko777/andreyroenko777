@@ -1,0 +1,21 @@
+stateDiagram-v2
+    direction LR
+    state "В очереди" as WAITING
+    state "Место удерживается" as OFFERED
+    state "Участие подтверждено" as CONFIRMED
+    state "Семья отменила" as WITHDRAWN
+    state "Срок приглашения истёк" as EXPIRED
+    state "Приём закрыт" as CLOSED
+    state "Занятие отменено" as SESSION_CANCELLED
+    [*] --> CONFIRMED : есть место
+    [*] --> WAITING : мест нет
+    WAITING --> OFFERED : освободилось место
+    OFFERED --> CONFIRMED : принято вовремя
+    OFFERED --> EXPIRED : наступил срок
+    WAITING --> CLOSED : закончился приём
+    WAITING --> WITHDRAWN : выход из очереди
+    OFFERED --> WITHDRAWN : отказ от места
+    CONFIRMED --> WITHDRAWN : отмена записи
+    WAITING --> SESSION_CANCELLED : отмена занятия
+    OFFERED --> SESSION_CANCELLED : отмена занятия
+    CONFIRMED --> SESSION_CANCELLED : отмена занятия

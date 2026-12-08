@@ -1,0 +1,50 @@
+erDiagram
+    ACCOUNT ||--o{ ENROLLMENT : "подаёт"
+    SLOT ||--o{ ENROLLMENT : "содержит"
+    ENROLLMENT ||--o{ STATE_EVENT : "имеет"
+    STATE_EVENT ||--o| OUTBOX_EVENT : "порождает"
+    ACCOUNT o|--o{ STATE_EVENT : "инициирует переход"
+    ACCOUNT ||--o{ COMMAND_RESULT : "инициирует"
+    ACCOUNT {
+        uuid id PK
+        string role
+    }
+    SLOT {
+        uuid id PK
+        timestamp starts_at
+        int capacity
+        string status
+        int next_queue_order
+        string cancellation_reason
+    }
+    ENROLLMENT {
+        uuid id PK
+        uuid slot_id FK
+        uuid account_id FK
+        string state
+        int queue_order
+        timestamp offer_expires_at
+    }
+    STATE_EVENT {
+        uuid id PK
+        uuid enrollment_id FK
+        uuid actor_id FK
+        string previous_state
+        string next_state
+        timestamp occurred_at
+    }
+    OUTBOX_EVENT {
+        uuid id PK
+        uuid state_event_id FK
+        string kind
+        string delivery_state
+    }
+    COMMAND_RESULT {
+        uuid actor_id PK, FK
+        string action PK
+        string command_key PK
+        string fingerprint
+        int response_code
+        json response_body
+        timestamp expires_at
+    }
