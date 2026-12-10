@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Перепланирование занятий</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='files.js') }}" defer></script>
+</head>
+<body>
+  <header>
+    <div class="page bar">
+      <div><h1>Перепланирование занятий</h1>
+      <p>Подберите замену на день, если кабинет или преподаватель недоступен.</p></div>
+      <a class="button secondary" href="{{ url_for('index', example=1, _anchor='form') }}">Загрузить пример</a>
+    </div>
+  </header>
+  <main class="page">
+    {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+    {% if report %}
+    {% set result = report.result %}
+    <section class="panel" id="report" aria-labelledby="report-title">
+      <div class="bar">
+        <h2 id="report-title">{{ report.title }}</h2>
+        <a class="button secondary" href="{{ url_for('export', identifier=report.id) }}">Скачать CSV</a>
+      </div>
+      <ul class="metrics" aria-label="Итог расчёта">
+        <li><strong>{{ result.moved }}</strong> перенесено</li>
+        <li><strong>{{ result.missing }}</strong> без места</li>
+        <li><strong>{{ result.shift }}</strong> мин суммарного сдвига</li>
+      </ul>
+      <p class="notice {{ '' if result.optimal else 'limited' }}">
+        {{ "Оптимальность подтверждена для заданных вариантов." if result.optimal else "Показан допустимый вариант. Поиск остановлен по лимиту, оптимальность не доказана." }}
+      </p>
+      <div class="table-wrap" role="region" aria-label="Расписание до и после" tabindex="0">
+        <table>
+          <thead><tr><th>Занятие</th><th>Было</th><th>Предложение</th><th>Действие</th></tr></thead>
+          <tbody>{% for row in result.rows %}
+            <tr>
+              <th scope="row">{{ row.title }}<small>{{ row.teacher }} · {{ row.group }}</small></th>
+              <td>{{ row.old_start }}<small>Кабинет {{ row.old_room }}</small></td>
+              <td>{% if row.new_start %}{{ row.new_start }}–{{ row.new_end }}<small>Кабинет {{ row.new_room }}</small>{% else %}Вариант не выбран{% endif %}</td>
+              <td><strong>{{ row.state }}</strong>{% if row.note %}<small>{{ row.note }}</small>{% endif %}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+    <div class="layout">
+      <form class="panel" id="form" action="{{ url_for('create') }}" method="post">
+        <h2>Новый расчёт</h2>
+        <label for="title">Название</label>
+        <input id="title" name="title" value="{{ inputs.get('title', '') }}" required maxlength="100">
+        <div class="editors">
+          {% for key, label, hint in [
+            ('rooms', 'Кабинеты', 'room,capacity'),
+            ('lessons', 'Занятия', 'id,title,teacher,group,size,room,start,duration,alternate_rooms,alternate_starts,locked'),
+            ('closures', 'Недоступность', 'kind,resource,start,end')
+          ] %}
+          <div>
+            <label for="{{ key }}">{{ label }}</label>
+            <input id="{{ key }}-file" type="file" accept=".csv,text/csv" data-target="{{ key }}" aria-label="Загрузить CSV. {{ label }}">
+            <textarea id="{{ key }}" name="{{ key }}" rows="5" spellcheck="false" placeholder="{{ hint }}" {% if key != 'closures' %}required{% endif %}>{{ inputs.get(key, '') }}</textarea>
+          </div>
+          {% endfor %}
+        </div>
+        <p id="file-status" class="muted" role="status">Вставьте CSV или загрузите файлы UTF-8. Поле недоступности можно оставить пустым.</p>
+        <button type="submit">Рассчитать и сохранить</button>
+      </form>
+      <aside class="panel" aria-labelledby="history">
+        <h2 id="history">История</h2>
+        {% if history %}
+        <ul class="history">{% for prior in history %}
+          <li><a href="{{ url_for('view', identifier=prior.id, _anchor='report') }}"{% if report and prior.id == report.id %} aria-current="page"{% endif %}>{{ prior.title }}</a>
+              <time datetime="{{ prior.created }}">{{ prior.created[:16]|replace("T", " ") }} UTC</time></li>
+        {% endfor %}</ul>
+        {% else %}<p class="muted">Сохранённые расписания появятся здесь.</p>{% endif %}
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
