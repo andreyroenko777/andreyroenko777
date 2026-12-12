@@ -1,0 +1,4 @@
+document,document_line,supplier,order,line,sku,unit,quantity,currency,unit_price
+СЧ-4,1,Север,ЗК-22,1,Кабель,шт,100,RUB,120
+СЧ-4,2,Север,ЗК-22,2,Крепление,шт,30,RUB,52
+СЧ-4,2,Север,ЗК-22,2,Крепление,шт,30,RUB,52

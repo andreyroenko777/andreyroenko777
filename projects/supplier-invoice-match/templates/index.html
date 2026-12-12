@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сверка документов поставщика</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='files.js') }}" defer></script>
+</head>
+<body>
+  <header><div class="page bar">
+    <div><h1>Сверка документов поставщика</h1><p>Проверьте заказ, приёмки и счета по каждой позиции.</p></div>
+    <a class="button secondary" href="{{ url_for('index', example=1, _anchor='form') }}">Загрузить пример</a>
+  </div></header>
+  <main class="page">
+    {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+    {% if report %}
+    {% set result = report.result %}
+    <section class="panel" id="report" aria-labelledby="report-title">
+      <div class="bar"><h2 id="report-title">{{ report.title }}</h2>
+      <a class="button secondary" href="{{ url_for('export', identifier=report.id) }}">Скачать протокол CSV</a></div>
+      <ul class="metrics" aria-label="Итог сверки">
+        <li><strong>{{ result.rows|length }}</strong> строк заказа</li>
+        <li><strong>{{ result.blocking }}</strong> замечаний требуют решения</li>
+        <li><strong>{{ result.issues|length - result.blocking }}</strong> предупреждений</li>
+      </ul>
+      <h3>Сопоставление по строкам заказа</h3>
+      {% if result.rows %}
+      <div class="table-wrap" role="region" aria-label="Сопоставление по строкам заказа" tabindex="0">
+        <table class="match">
+          <thead><tr><th>Позиция</th><th>Заказано</th><th>Принято</th><th>В счетах</th><th>Результат</th></tr></thead>
+          <tbody>{% for row in result.rows %}
+            <tr>
+              <th scope="row">{{ row.sku }}<small>{{ row.supplier }} · {{ row.order }} / {{ row.line }}</small></th>
+              <td>{{ row.ordered }} {{ row.unit }}</td><td>{{ row.received }} {{ row.unit }}</td><td>{{ row.invoiced }} {{ row.unit }}</td>
+              <td><strong>{{ row.status }}</strong>{% if row.documents %}<details><summary>Документы</summary><ul>
+                {% for document in row.documents %}<li>{{ document }}</li>{% endfor %}
+              </ul></details>{% endif %}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      {% else %}<p class="muted">Уточните строки заказа в замечаниях ниже.</p>{% endif %}
+      <h3>Замечания и ответственные</h3>
+      {% if result.issues %}
+      <ul class="issues">{% for note in result.issues %}
+        <li class="{{ 'blocking' if note.blocking else 'warning' }}"><strong>{{ note.code }}</strong>
+          <p>{{ note.detail }}</p><small>{{ note.source }} · {{ note.document }} · {{ note.owner }}</small></li>
+      {% endfor %}</ul>
+      {% else %}<p class="muted">Замечаний по загруженным документам нет.</p>{% endif %}
+    </section>
+    {% endif %}
+    <div class="layout">
+      <form class="panel" id="form" action="{{ url_for('create') }}" method="post">
+        <h2>Новая сверка</h2>
+        <label for="title">Название</label>
+        <input id="title" name="title" value="{{ inputs.get('title', '') }}" required maxlength="100">
+        <div class="editors">
+          {% for key, label in [('orders', 'Заказы'), ('receipts', 'Приёмки'), ('invoices', 'Счета')] %}
+          <div>
+            <div class="bar file-label"><label for="{{ key }}">{{ label }}</label><a href="{{ url_for('blank', source=key) }}">Шаблон</a></div>
+            <input id="{{ key }}-file" type="file" accept=".csv,text/csv" data-target="{{ key }}" aria-label="Загрузить CSV. {{ label }}">
+            <textarea id="{{ key }}" name="{{ key }}" rows="5" spellcheck="false" placeholder="Вставьте CSV" {% if key == 'orders' %}required{% endif %}>{{ inputs.get(key, '') }}</textarea>
+          </div>
+          {% endfor %}
+        </div>
+        <p id="file-status" class="muted" role="status">CSV в UTF-8. Если приёмок или счетов пока нет, оставьте соответствующие поля пустыми.</p>
+        <button type="submit">Сверить и сохранить</button>
+      </form>
+      <aside class="panel" aria-labelledby="history">
+        <h2 id="history">История</h2>
+        {% if history %}
+        <ul class="history">{% for prior in history %}
+          <li><a href="{{ url_for('view', identifier=prior.id, _anchor='report') }}"{% if report and prior.id == report.id %} aria-current="page"{% endif %}>{{ prior.title }}</a>
+          <time datetime="{{ prior.created }}">{{ prior.created[:16]|replace("T", " ") }} UTC</time></li>
+        {% endfor %}</ul>
+        {% else %}<p class="muted">Сохранённые протоколы появятся здесь.</p>{% endif %}
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

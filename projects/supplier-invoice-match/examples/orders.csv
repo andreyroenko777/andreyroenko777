@@ -1,0 +1,4 @@
+supplier,order,line,sku,unit,quantity,currency,unit_price
+Север,ЗК-22,1,Кабель,шт,100,RUB,120
+Север,ЗК-22,2,Крепление,шт,30,RUB,50
+Север,ЗК-22,3,Адаптер,шт,5,RUB,450
