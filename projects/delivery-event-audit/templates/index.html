@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сверка событий доставки заказов</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='files.js') }}" defer></script>
+</head>
+<body>
+  <header><div class="page bar">
+    <div><h1>Сверка событий доставки</h1><p>Сопоставьте статусы магазина и историю перевозчика на выбранный момент.</p></div>
+    <a class="button secondary" href="{{ url_for('index', example=1, _anchor='form') }}">Загрузить пример</a>
+  </div></header>
+  <main class="page">
+    {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+    {% if report %}
+    {% set result = report.result %}
+    <section class="panel" id="report" aria-labelledby="report-title">
+      <div class="bar"><h2 id="report-title">{{ report.title }}</h2>
+      <a class="button secondary" href="{{ url_for('export', identifier=report.id) }}">Скачать протокол CSV</a></div>
+      <p class="muted">Отсечка в UTC · {{ result.cutoff }}</p>
+      <ul class="metrics" aria-label="Итог сверки">
+        <li><strong>{{ result.rows|length }}</strong> отправлений</li>
+        <li><strong>{{ result.issues|length }}</strong> замечаний</li>
+        <li><strong>{{ result.excluded }}</strong> строк получено после отсечки</li>
+      </ul>
+      <h3>Статусы отправлений</h3>
+      <div class="table-wrap" role="region" aria-label="Статусы отправлений" tabindex="0">
+        <table>
+          <thead><tr><th>Отправление</th><th>В магазине</th><th>По событиям</th></tr></thead>
+          <tbody>{% for row in result.rows %}
+            <tr><th scope="row">{{ row.order_id }}<small>{{ row.carrier }} · {{ row.tracking }}</small></th>
+              <td>{{ row.shop }}</td><td><strong>{{ row.reconstructed }}</strong></td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      <h3>Замечания и ответственные</h3>
+      {% if result.issues %}
+      <ul class="issues">{% for note in result.issues %}
+        <li><strong>{{ note.name }}</strong><p>{{ note.detail }}</p>
+        <small>{{ note.carrier }} · {{ note.tracking }}{% if note.event_id %} · {{ note.event_id }}{% endif %} · {{ note.owner }}</small></li>
+      {% endfor %}</ul>
+      {% else %}<p class="muted">Замечаний по загруженным событиям нет.</p>{% endif %}
+      <details class="legend">
+        <summary>Журнал решений <span class="trace-count">· {{ result.trace|length }} строк</span></summary>
+        {% if result.trace %}
+        <div class="table-wrap" role="region" aria-label="Журнал решений" tabindex="0">
+          <table class="audit">
+            <thead><tr><th>Событие</th><th>Произошло в UTC</th><th>Получено в UTC</th><th>Решение</th></tr></thead>
+            <tbody>{% for event in result.trace %}
+              <tr><th scope="row">{{ event.event_id }} · {{ event.code }}<small>{{ event.carrier }} · {{ event.tracking }}</small></th>
+                <td>{{ event.occurred }}</td><td>{{ event.received }}</td><td>{{ event.decision }}</td></tr>
+            {% endfor %}</tbody>
+          </table>
+        </div>
+        {% else %}<p class="muted">В выгрузке нет событий.</p>{% endif %}
+      </details>
+    </section>
+    {% endif %}
+    <div class="layout">
+      <form class="panel" id="form" action="{{ url_for('create') }}" method="post">
+        <h2>Новая сверка</h2>
+        <label for="title">Название</label>
+        <input id="title" name="title" value="{{ inputs.get('title', '') }}" required maxlength="100">
+        <label for="cutoff">Отсечка с часовым поясом</label>
+        <input id="cutoff" name="cutoff" required maxlength="32" aria-describedby="cutoff-hint"
+          placeholder="2026-12-12T12:00:00+03:00" value="{{ inputs.get('cutoff', '') }}">
+        <small id="cutoff-hint">Укажите момент, на который выгружены статусы магазина.</small>
+        <div class="editors">
+          {% for key, label in [('orders', 'Заказы'), ('events', 'События'), ('mapping', 'Коды перевозчика')] %}
+          <div>
+            <div class="bar file-label"><label for="{{ key }}">{{ label }}</label><a href="{{ url_for('blank', source=key) }}">Шаблон</a></div>
+            <input id="{{ key }}-file" type="file" accept=".csv,text/csv" data-target="{{ key }}" aria-label="Загрузить CSV. {{ label }}">
+            <textarea id="{{ key }}" name="{{ key }}" rows="5" spellcheck="false" placeholder="Вставьте CSV" {% if key == 'orders' %}required{% endif %}>{{ inputs.get(key, '') }}</textarea>
+          </div>
+          {% endfor %}
+        </div>
+        <p id="file-status" class="muted" role="status">CSV в UTF-8. Таблицу кодов добавьте, если перевозчик использует собственные обозначения.</p>
+        <details class="legend"><summary>Допустимые коды состояний</summary>
+          <ul>{% for code, label in labels.items() %}<li><code>{{ code }}</code> · {{ label }}</li>{% endfor %}</ul>
+        </details>
+        <button type="submit">Сверить и сохранить</button>
+      </form>
+      <aside class="panel" aria-labelledby="history">
+        <h2 id="history">История</h2>
+        {% if history %}
+        <ul class="history">{% for prior in history %}
+          <li><a href="{{ url_for('view', identifier=prior.id, _anchor='report') }}"{% if report and prior.id == report.id %} aria-current="page"{% endif %}>{{ prior.title }}</a>
+          <time datetime="{{ prior.created }}">{{ prior.created[:16]|replace("T", " ") }} UTC</time></li>
+        {% endfor %}</ul>
+        {% else %}<p class="muted">Сохранённые протоколы появятся здесь.</p>{% endif %}
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
