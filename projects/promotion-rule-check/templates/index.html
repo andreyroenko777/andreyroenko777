@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка акций интернет-магазина</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='files.js') }}" defer></script>
+</head>
+<body>
+  <header><div class="page bar">
+    <div><h1>Проверка акций магазина</h1><p>Проверьте цену корзины и пересечения условий до запуска.</p></div>
+    <a class="button secondary" href="{{ url_for('index', example=1, _anchor='form') }}">Загрузить пример</a>
+  </div></header>
+  <main class="page">
+    {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+    {% if report %}
+    {% set result = report.result %}
+    {% set calculation = result.quote %}
+    <section class="panel" id="report" aria-labelledby="report-title">
+      <div class="bar"><h2 id="report-title">{{ report.title }}</h2>
+      <a class="button secondary" href="{{ url_for('export', identifier=report.id) }}">Скачать протокол CSV</a></div>
+      <p class="muted">{{ result.inputs.day }} · {{ result.inputs.channel }} · {{ result.inputs.segment }}</p>
+      {% if calculation.conflict %}
+      <p class="alert" role="status">Правила с одинаковым высшим приоритетом конфликтуют. Уточните приоритет перед расчётом итоговой цены.</p>
+      {% else %}
+      <ul class="metrics" aria-label="Итог расчёта">
+        <li><strong>{{ calculation.subtotal }} ₽</strong> исходная сумма</li>
+        <li><strong>{{ calculation.discount }} ₽</strong> скидка</li>
+        <li><strong>{{ calculation.total }} ₽</strong> к оплате</li>
+      </ul>
+      <p class="rule-state">{{ "Применено правило «" ~ calculation.selected ~ "»." if calculation.selected else "Для корзины нет подходящей акции." }}</p>
+      {% endif %}
+      <h3>Решения по корзине</h3>
+      <div class="table-wrap" role="region" aria-label="Решения по корзине" tabindex="0">
+        <table>
+          <thead><tr><th>Правило</th><th>Приоритет</th><th>Решение</th><th>Условия, которые не выполнены</th></tr></thead>
+          <tbody>{% for decision in calculation.decisions %}
+            <tr><th scope="row">{{ decision.id }}</th><td>{{ decision.priority }}</td><td>{{ decision.decision }}</td>
+              <td>{{ decision.failures|join(", ") or "—" }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      <h3>Пересечения в таблице правил</h3>
+      {% if result.overlaps %}
+      <ul class="findings">{% for finding in result.overlaps %}
+        {% set witness = finding.witness %}
+        <li class="{{ 'conflict' if finding.conflict else '' }}"><div class="bar">
+          <div><strong>{{ finding.first }} и {{ finding.second }}</strong>
+            <p>{{ "Конфликт приоритета" if finding.conflict else "Пересечение условий" }} · {{ witness.day }} · {{ witness.channel }} · {{ witness.segment }} · {{ witness.subtotal }} ₽</p></div>
+          <a href="{{ url_for('view', identifier=report.id, case=loop.index0, _anchor='form') }}">Подставить корзину</a>
+        </div></li>
+      {% endfor %}</ul>
+      {% else %}<p class="muted">Условия акций не пересекаются.</p>{% endif %}
+    </section>
+    {% endif %}
+    <div class="layout">
+      <form class="panel" id="form" action="{{ url_for('create') }}" method="post">
+        <h2>Новая проверка</h2>
+        <label for="title">Название</label>
+        <input id="title" name="title" value="{{ inputs.get('title', '') }}" required maxlength="100">
+        <fieldset>
+          <legend>Корзина</legend>
+          <div class="cart">
+            <div><label for="day">Дата</label><input id="day" name="day" type="date" value="{{ inputs.get('day', '') }}" required></div>
+            <div><label for="channel">Канал</label><input id="channel" name="channel" value="{{ inputs.get('channel', '') }}" placeholder="сайт" required maxlength="80"></div>
+            <div><label for="segment">Сегмент</label><input id="segment" name="segment" value="{{ inputs.get('segment', '') }}" placeholder="новый" required maxlength="80"></div>
+            <div><label for="subtotal">Сумма в ₽</label><input id="subtotal" name="subtotal" inputmode="decimal" value="{{ inputs.get('subtotal', '') }}" required maxlength="13"></div>
+          </div>
+        </fieldset>
+        <div class="bar file-label"><label for="rules">Таблица правил</label><a href="{{ url_for('blank') }}">Скачать шаблон</a></div>
+        <input id="rules-file" type="file" accept=".csv,text/csv" data-target="rules" aria-label="Загрузить CSV с правилами">
+        <textarea id="rules" name="rules" rows="7" spellcheck="false" placeholder="Вставьте CSV" required>{{ inputs.get('rules', '') }}</textarea>
+        <p id="file-status" class="muted" role="status">CSV в UTF-8. До 30 правил. Звёздочка означает любой канал или сегмент.</p>
+        <button type="submit">Проверить и сохранить</button>
+      </form>
+      <aside class="panel" aria-labelledby="history">
+        <h2 id="history">История</h2>
+        {% if history %}
+        <ul class="history">{% for prior in history %}
+          <li><a href="{{ url_for('view', identifier=prior.id, _anchor='report') }}"{% if report and prior.id == report.id %} aria-current="page"{% endif %}>{{ prior.title }}</a>
+          <time datetime="{{ prior.created }}">{{ prior.created[:16]|replace("T", " ") }} UTC</time></li>
+        {% endfor %}</ul>
+        {% else %}<p class="muted">Сохранённые проверки появятся здесь.</p>{% endif %}
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
