@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проверка маршрутизации обращений</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='files.js') }}" defer></script>
+</head>
+<body>
+  <header><div class="page bar">
+    <div><h1>Проверка маршрутизации обращений</h1><p>Проверьте назначение в очередь и срок первого ответа до применения правил.</p></div>
+    <a class="button secondary" href="{{ url_for('index', example=1, _anchor='form') }}">Загрузить пример</a>
+  </div></header>
+  <main class="page">
+    {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+    {% if report %}
+    {% set result = report.result %}
+    <section class="panel" id="report" aria-labelledby="report-title">
+      <div class="bar"><h2 id="report-title">{{ report.title }}</h2>
+      <a class="button secondary" href="{{ url_for('export', identifier=report.id) }}">Скачать протокол CSV</a></div>
+      <ul class="metrics" aria-label="Итог проверки">
+        <li><strong>{{ result.assigned }}</strong> назначено</li>
+        <li><strong>{{ result.fallback }}</strong> из них в резерв</li>
+        <li><strong>{{ result.rows|length - result.assigned }}</strong> без назначения</li>
+      </ul>
+      <h3>Решения по обращениям</h3>
+      <div class="table-wrap" role="region" aria-label="Решения по обращениям" tabindex="0">
+        <table class="results">
+          <thead><tr><th>Обращение</th><th>Правило и очередь</th><th>Срок ответа</th><th>Решение</th></tr></thead>
+          <tbody>{% for row in result.rows %}
+            <tr>
+              <th scope="row">{{ row.id }}<small>{{ row.channel }} · {{ row.topic }} · {{ row.urgency }}</small>
+                <small>{{ row.received|replace('T', ' ') }}</small></th>
+              <td>{{ row.selected or "—" }}
+                {% if row.assigned %}<small>Назначено · {{ row.assigned }}</small>{% endif %}
+                {% if row.preferred and row.preferred != row.assigned %}<small>Основная · {{ row.preferred }}</small>{% endif %}
+                {% if row.reserve and row.reserve != row.assigned and not row.assigned %}<small>Резервная · {{ row.reserve }}</small>{% endif %}
+              </td>
+              <td>{{ row.due_local|replace('T', ' ') if row.due_local else "—" }}
+                {% if row.due_utc %}<small>UTC · {{ row.due_utc|replace('T', ' ') }}</small>{% endif %}</td>
+              <td><strong>{{ row.status }}</strong><p class="route-note">{{ row.explanation }}</p>
+                {% if row.matched %}<details><summary>Подходящие правила · {{ row.matched|length }}</summary>
+                  <ul>{% for rule in row.matched %}<li>{{ rule }}</li>{% endfor %}</ul>
+                </details>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      <h3>Свободные места в очередях</h3>
+      <div class="table-wrap" role="region" aria-label="Свободные места в очередях" tabindex="0">
+        <table><thead><tr><th>Очередь</th><th>До проверки</th><th>После проверки</th></tr></thead>
+          <tbody>{% for queue in result.queues %}<tr><th scope="row">{{ queue.name }}</th><td>{{ queue.before }}</td><td>{{ queue.after }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+    <div class="layout">
+      <form class="panel" id="form" action="{{ url_for('create') }}" method="post">
+        <h2>Новая проверка</h2>
+        <label for="title">Название</label>
+        <input id="title" name="title" value="{{ inputs.get('title', '') }}" required maxlength="100">
+        <div class="editors">
+          {% for key, label, filetype, template, hint in [
+            ('tickets', 'Обращения', '.csv,text/csv', 'ticket_template', 'CSV со временем поступления и признаками'),
+            ('config', 'Правила, очереди и календарь', '.json,application/json', 'config_template', 'JSON с правилами и календарями')
+          ] %}
+          <div>
+            <div class="bar file-label"><label for="{{ key }}">{{ label }}</label><a href="{{ url_for(template) }}">Шаблон</a></div>
+            <input id="{{ key }}-file" type="file" accept="{{ filetype }}" data-target="{{ key }}" aria-label="Загрузить файл. {{ label }}">
+            <textarea id="{{ key }}" name="{{ key }}" rows="8" spellcheck="false" placeholder="{{ hint }}" required>{{ inputs.get(key, '') }}</textarea>
+          </div>
+          {% endfor %}
+        </div>
+        <p id="file-status" class="muted" role="status">Загрузите файлы UTF-8 или вставьте содержимое.</p>
+        <button type="submit">Проверить и сохранить</button>
+      </form>
+      <aside class="panel" aria-labelledby="history">
+        <h2 id="history">История</h2>
+        {% if history %}
+        <ul class="history">{% for prior in history %}
+          <li><a href="{{ url_for('view', identifier=prior.id, _anchor='report') }}"{% if report and prior.id == report.id %} aria-current="page"{% endif %}>{{ prior.title }}</a>
+          <time datetime="{{ prior.created }}">{{ prior.created[:16]|replace("T", " ") }} UTC</time></li>
+        {% endfor %}</ul>
+        {% else %}<p class="muted">Сохранённые проверки появятся здесь.</p>{% endif %}
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
