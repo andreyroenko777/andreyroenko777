@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Предпросмотр импорта каталога поставщика</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='files.js') }}" defer></script>
+</head>
+<body>
+  <header><div class="page bar">
+    <div><h1>Предпросмотр импорта каталога</h1><p>Сравните действующий каталог и новую выгрузку поставщика.</p></div>
+    <a class="button secondary" href="{{ url_for('index', example=1, _anchor='form') }}">Загрузить пример</a>
+  </div></header>
+  <main class="page">
+    {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+    {% if report %}
+    {% set result = report.result %}
+    <section class="panel" id="report" aria-labelledby="report-title">
+      <div class="bar"><h2 id="report-title">{{ report.title }}</h2>
+      <a class="button secondary" href="{{ url_for('export', identifier=report.id) }}">Скачать протокол CSV</a></div>
+      <ul class="metrics counts" aria-label="Итог проверки">
+        {% for status in statuses %}<li><strong>{{ result.counts[status] }}</strong> {{ status }}</li>{% endfor %}
+      </ul>
+      {% set active = selected if selected in statuses else '' %}
+      {% set visible = result.rows|selectattr('status', 'equalto', active)|list if active else result.rows %}
+      <nav class="filter" aria-label="Фильтр по решению">
+        <a href="{{ url_for('view', identifier=report.id, _anchor='report') }}" {% if not active %}aria-current="page"{% endif %}>Все позиции</a>
+        {% for status in statuses %}<a href="{{ url_for('view', identifier=report.id, status=status, _anchor='report') }}"
+          {% if active == status %}aria-current="page"{% endif %}>{{ status }}</a>{% endfor %}
+      </nav>
+      {% if visible %}
+      <div class="table-wrap" role="region" aria-label="Сравнение каталога" tabindex="0">
+        <table class="results">
+          <thead><tr><th>Позиция</th><th>Решение</th><th>Поля до и после</th><th>Комментарий</th></tr></thead>
+          <tbody>{% for row in visible %}
+            <tr class="{{ 'needs-review' if row.status == 'Требует проверки' else '' }}">
+              <th scope="row">{{ row.supplier }} · {{ row.sku }}{% if row.lines %}<small>Строки CSV · {{ row.lines }}</small>{% endif %}</th>
+              <td><strong>{{ row.status }}</strong></td>
+              <td>{% if row.changes %}<ul>{% for change in row.changes %}
+                <li>{{ change.field }} · {{ change.before or "—" }} → {{ change.after or "—" }}</li>
+              {% endfor %}</ul>{% else %}—{% endif %}</td>
+              <td>{{ row.note or "—" }}</td>
+            </tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+      {% else %}<p class="muted" role="status">В этой выборке нет позиций.</p>{% endif %}
+    </section>
+    {% endif %}
+    <div class="layout">
+      <form class="panel" id="form" action="{{ url_for('create') }}" method="post">
+        <h2>Новая проверка</h2>
+        <label for="title">Название</label>
+        <input id="title" name="title" value="{{ inputs.get('title', '') }}" required maxlength="100">
+        <div class="editors">
+          {% for key, label in [('current', 'Действующий каталог'), ('proposed', 'Выгрузка поставщика')] %}
+          <div>
+            <div class="bar file-label"><label for="{{ key }}">{{ label }}</label><a href="{{ url_for('blank') }}">Шаблон</a></div>
+            <input id="{{ key }}-file" type="file" accept=".csv,text/csv" data-target="{{ key }}" aria-label="Загрузить CSV. {{ label }}">
+            <textarea id="{{ key }}" name="{{ key }}" rows="8" spellcheck="false" placeholder="Вставьте CSV" required>{{ inputs.get(key, '') }}</textarea>
+          </div>
+          {% endfor %}
+        </div>
+        <p id="file-status" class="muted" role="status">Загрузите два файла UTF-8 или вставьте содержимое.</p>
+        <button type="submit">Сравнить и сохранить</button>
+      </form>
+      <aside class="panel" aria-labelledby="history">
+        <h2 id="history">История</h2>
+        {% if history %}
+        <ul class="history">{% for prior in history %}
+          <li><a href="{{ url_for('view', identifier=prior.id, _anchor='report') }}"{% if report and prior.id == report.id %} aria-current="page"{% endif %}>{{ prior.title }}</a>
+          <time datetime="{{ prior.created }}">{{ prior.created[:16]|replace("T", " ") }} UTC</time></li>
+        {% endfor %}</ul>
+        {% else %}<p class="muted">Сохранённые проверки появятся здесь.</p>{% endif %}
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
