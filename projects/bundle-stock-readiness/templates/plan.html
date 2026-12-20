@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Комплектация заказов{% endblock %}
+{% block body %}
+  <div class="intro">
+    <div>
+      <h1>{{ title }}</h1>
+      <p>Расчёт сохранён <time datetime="{{ created }}">{{ created[:10] }} в {{ created[11:19] }} UTC</time></p>
+    </div>
+    <a class="button secondary" href="{{ url_for('index') }}">К новому расчёту</a>
+  </div>
+  <div class="metrics">
+    <div><span>Заказов в очереди</span><strong>{{ result.orders|length }}</strong></div>
+    <div><span>Можно собрать</span><strong>{{ result.ready_count }}</strong></div>
+    <div><span>Ожидают детали</span><strong>{{ result.orders|length - result.ready_count }}</strong></div>
+  </div>
+  <section class="panel" aria-labelledby="orders-heading">
+    <div class="section-head">
+      <h2 id="orders-heading">Очередь заказов</h2>
+      <a href="{{ url_for('download_export', report_id=report_id, kind='orders') }}">Скачать заказы CSV</a>
+    </div>
+    {% for order in orders %}
+    <details class="order">
+      <summary>
+        <span><strong>{{ order.id }}</strong> · {{ order.bundle }} × {{ order.quantity }}</span>
+        {% if order.ready %}<span class="tag ready">Можно собрать</span>
+        {% else %}<span class="tag waiting">Ожидает детали</span>{% endif %}
+      </summary>
+      <p>Приоритет {{ order.priority }} · <time datetime="{{ order.registered }}">{{ order.registered[:10] }} в {{ order.registered[11:19] }} UTC</time></p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Детали заказа {{ order.id }}">
+        <table>
+          <thead><tr><th scope="col">Компонент</th><th scope="col">Требуется</th><th scope="col">Свободно на шаге</th><th scope="col">Не хватает</th><th scope="col">Выделено</th></tr></thead>
+          <tbody>{% for line in order.lines %}
+          <tr><th scope="row">{{ line.part }}</th><td>{{ line.required }}</td><td>{{ line.free }}</td><td class="{{ 'deficit' if line.missing }}">{{ line.missing }}</td><td>{{ line.required if order.ready else 0 }}</td></tr>
+          {% endfor %}</tbody>
+        </table>
+      </div>
+    </details>
+    {% endfor %}
+    {% if pages > 1 %}
+    <nav class="pagination" aria-label="Страницы заказов">
+      {% if page > 1 %}<a href="{{ url_for('show_plan', report_id=report_id, page=page - 1) }}">Назад</a>{% endif %}
+      <span>{{ page }} из {{ pages }}</span>
+      {% if page < pages %}<a href="{{ url_for('show_plan', report_id=report_id, page=page + 1) }}">Далее</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+  <section class="panel" aria-labelledby="components-heading">
+    <div class="section-head">
+      <h2 id="components-heading">Сводка по деталям</h2>
+      <a href="{{ url_for('download_export', report_id=report_id, kind='components') }}">Скачать сводку CSV</a>
+    </div>
+    <p>Дефицит на весь спрос учитывает все входные заказы и исходный свободный остаток.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Таблица остатков и дефицита">
+      <table>
+        <thead><tr>{% for heading in headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for row in result.summary %}
+          <tr><th scope="row">{{ row.part }}</th>
+          {% for field in fields[1:] %}<td class="{{ 'deficit' if field == 'missing' and row[field] }}">{{ row[field] }}</td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>Исходные файлы</h2>
+    <div class="source-links">
+      {% for key, label in labels.items() %}<a href="{{ url_for('download_source', report_id=report_id, kind=key) }}">{{ label }}</a>{% endfor %}
+    </div>
+  </section>
+{% endblock %}

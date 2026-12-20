@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block body %}
+  <div class="intro">
+    <div>
+      <h1>Планирование комплектации</h1>
+      <p>Проверьте, какие заказы можно собрать из свободных остатков и какие детали нужно пополнить.</p>
+    </div>
+    <form method="post" action="{{ url_for('create_plan') }}">
+      <button class="secondary" name="mode" value="demo">Рассчитать на примере</button>
+    </form>
+  </div>
+  <section class="panel" aria-labelledby="create-heading">
+    <h2 id="create-heading">Новый расчёт</h2>
+    <p>Загрузите CSV или вставьте содержимое в поля. Поддерживаются UTF-8, запятая и точка с запятой.</p>
+    {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+    <form method="post" action="{{ url_for('create_plan') }}">
+      <label for="title">Название расчёта</label>
+      <input id="title" name="title" value="{{ title }}" maxlength="80" placeholder="Например, утренняя очередь" required>
+      <div class="files">
+        {% for key, label in labels.items() %}
+        <div class="file">
+          <div class="file-heading"><label for="{{ key }}">{{ label }}</label><a href="{{ url_for('download_template', kind=key) }}">Шаблон</a></div>
+          <label class="picker">Выбрать CSV<input type="file" id="{{ key }}-file" accept=".csv,text/csv" data-target="{{ key }}" data-limit="{{ limit }}" aria-describedby="{{ key }}-notice"></label>
+          <small id="{{ key }}-notice" class="file-notice" aria-live="polite"></small>
+          <textarea id="{{ key }}" name="{{ key }}" placeholder="{{ headers[key]|join(',') }}" rows="5" spellcheck="false" required>{{ sources.get(key, '') }}</textarea>
+        </div>
+        {% endfor %}
+      </div>
+      <button class="primary">Рассчитать комплектацию</button>
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="history-heading">
+    <h2 id="history-heading">Недавние расчёты</h2>
+    {% if history %}
+      <ul class="flat">
+      {% for id, name, created in history %}
+        <li><a href="{{ url_for('show_plan', report_id=id) }}">{{ name }}</a><time datetime="{{ created }}">{{ created[:10] }} · {{ created[11:19] }} UTC</time></li>
+      {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">Сохранённые расчёты появятся здесь.</p>
+    {% endif %}
+  </section>
+  <script src="{{ url_for('static', filename='files.js') }}" defer></script>
+{% endblock %}
