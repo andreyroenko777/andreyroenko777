@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Заявка №{{ case.id }} · Реестр возвратов{% endblock %}
+{% block body %}
+  <div class="head">
+    <div><h1>Заявка №{{ case.id }}</h1><p>Заказ {{ case.order_id }} · <span class="tag {{ case.status }}">{{ statuses[case.status] }}</span></p></div>
+    <a class="button secondary" href="{{ url_for('index', order=case.order_id) }}">Открыть заказ</a>
+  </div>
+  {% if error %}<p role="alert" class="alert">{{ error }}</p>{% elif success %}<p role="status" class="flash">Заявка сохранена.</p>{% endif %}
+  <section class="panel" aria-labelledby="case-lines">
+    <h2 id="case-lines">Позиции заявки</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Данные заявки">
+    <table>
+      <thead><tr><th scope="col">Строка</th><th scope="col">Артикул</th><th scope="col">Запрошено</th><th scope="col">Принято</th><th scope="col">Доступно сейчас</th></tr></thead>
+      <tbody>{% for line in lines %}
+      <tr><th scope="row">{{ line.line_id }}</th><td>{{ line.sku }}</td><td>{{ line.requested }}</td><td>{{ '—' if line.received is none else line.received }}</td><td>{{ line.available }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+  </section>
+  {% if case.status in ('pending', 'approved') %}
+  <div class="columns">
+    <section class="panel">
+      {% if case.status == 'pending' %}
+      <h2>Согласование</h2>
+      <p>Проверяется лимит каждой позиции. Одобрение резервирует количество по всей заявке.</p>
+      <form method="post" action="{{ url_for('change_case', case_id=case.id, action='approve') }}">
+        <button>Согласовать заявку</button>
+      </form>
+      <details{% if action == 'reject' %} open{% endif %}>
+        <summary>Отклонить заявку</summary>
+        <form method="post" action="{{ url_for('change_case', case_id=case.id, action='reject') }}">
+          <label for="reject-note">Причина отказа</label>
+          <textarea id="reject-note" name="note" rows="2" maxlength="400" required>{{ note if action == 'reject' else '' }}</textarea>
+          <button class="secondary">Подтвердить отказ</button>
+        </form>
+      </details>
+      {% else %}
+      <h2>Приёмка на складе</h2>
+      <p>Введите факт по каждой позиции. При закрытии оставшийся резерв освободится.</p>
+      <form method="post" action="{{ url_for('change_case', case_id=case.id, action='receive') }}">
+        {% for line in lines %}
+        <div class="receipt-line">
+          <label for="received-{{ loop.index }}">Факт по строке {{ line.line_id }} · {{ line.sku }}</label>
+          <input type="number" id="received-{{ loop.index }}" name="quantity.{{ line.line_id }}" value="{{ quantities.get(line.line_id, '') }}" min="0" max="{{ line.requested }}" required>
+        </div>
+        {% endfor %}
+        <label for="receive-note">Комментарий к приёмке</label>
+        <textarea id="receive-note" name="note" rows="2" maxlength="400">{{ note if action == 'receive' else '' }}</textarea>
+        <button>Закрыть приёмку</button>
+      </form>
+      {% endif %}
+    </section>
+    <section class="panel">
+      <h2>Отмена</h2>
+      <form method="post" action="{{ url_for('change_case', case_id=case.id, action='cancel') }}">
+        <label for="cancel-note">Причина отмены</label>
+        <textarea id="cancel-note" name="note" rows="2" maxlength="400" required>{{ note if action == 'cancel' else '' }}</textarea>
+        <button class="secondary">Отменить заявку</button>
+      </form>
+    </section>
+  </div>
+  {% endif %}
+  <section class="panel" aria-labelledby="history">
+    <h2 id="history">Журнал действий</h2>
+    <ol class="timeline">
+    {% for entry in history %}
+      <li><strong>{{ statuses[entry.status] }}</strong> · <time datetime="{{ entry.moment }}">{{ entry.moment[:10] }} {{ entry.moment[11:19] }} UTC</time>
+      {% if entry.note %}<p>{{ entry.note }}</p>{% endif %}</li>
+    {% endfor %}
+    </ol>
+  </section>
+{% endblock %}

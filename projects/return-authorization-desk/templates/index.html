@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block body %}
+  <div class="head">
+    <div><h1>Согласование и приёмка возвратов</h1><p>Загрузите отгрузки, откройте заказ и проведите заявку до приёмки.</p></div>
+    <a class="button secondary" href="{{ url_for('download_registry') }}">Скачать реестр CSV</a>
+  </div>
+  {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+  {% if added is not none and skipped is not none %}
+  <p role="status" class="flash">Добавлено позиций — {{ added }}. Уже были в реестре — {{ skipped }}.</p>
+  {% endif %}
+  <div class="columns">
+    <section class="panel" aria-labelledby="imports">
+      <div class="head"><h2 id="imports">Отгруженные позиции</h2><a href="{{ url_for('download_template') }}">Шаблон CSV</a></div>
+      <form method="post" action="{{ url_for('import_shipments') }}" enctype="multipart/form-data">
+        <label for="shipments">CSV из учётной системы</label>
+        <input id="shipments" name="shipments" type="file" accept=".csv,text/csv" required>
+        <button>Загрузить отгрузки</button>
+      </form>
+      <form method="post" action="{{ url_for('import_shipments') }}" class="subform">
+        <button class="secondary" name="demo" value="1">Загрузить вымышленный пример</button>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="find">
+      <h2 id="find">Найти заказ</h2>
+      <form method="get" action="{{ url_for('index') }}">
+        <label for="order">Номер заказа</label>
+        <input type="text" name="order" id="order" value="{{ order }}" maxlength="60" placeholder="Например, ЗК-1042">
+        <label for="status">Статус заявки</label>
+        <select id="status" name="status">
+          <option value="">Все статусы</option>
+          {% for key, name in statuses.items() %}<option value="{{ key }}"{% if status == key %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+        <button>Показать</button>
+      </form>
+      {% if orders %}
+      <div class="order-links">
+        {% for known in orders %}<a href="{{ url_for('index', order=known.order_id) }}">{{ known.order_id }}</a>{% endfor %}
+      </div>
+      {% endif %}
+    </section>
+  </div>
+  {% if order %}
+  <section class="panel" aria-labelledby="order-heading">
+    <h2 id="order-heading">Заказ {{ order }}</h2>
+    {% if lines %}
+    <form method="post" action="{{ url_for('open_case') }}">
+      <input type="hidden" name="order" value="{{ order }}">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Позиции заказа">
+      <table>
+        <thead><tr><th scope="col">Строка</th><th scope="col">Артикул</th><th scope="col">Отгружено</th><th scope="col">Было возвращено</th><th scope="col">Принято здесь</th><th scope="col">В резерве</th><th scope="col">Доступно</th><th scope="col">Запросить</th></tr></thead>
+        <tbody>
+        {% for line in lines %}
+        <tr><th scope="row">{{ line.line_id }}</th><td>{{ line.sku }}</td><td>{{ line.shipped }}</td><td>{{ line.external_returned }}</td><td>{{ line.accepted }}</td><td>{{ line.reserved }}</td><td>{{ line.available }}</td>
+        <td><input type="number" aria-label="Количество по строке {{ line.line_id }}" name="quantity.{{ line.line_id }}" value="{{ quantities.get(line.line_id,'') }}" min="0" max="{{ line.shipped - line.external_returned }}" placeholder="0"></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <label for="reason">Причина возврата</label>
+      <textarea id="reason" name="reason" maxlength="400" rows="2" required>{{ reason }}</textarea>
+      <button>Создать заявку</button>
+    </form>
+    {% else %}<p>Заказ с таким номером не загружен.</p>{% endif %}
+  </section>
+  {% endif %}
+  <section class="panel" aria-labelledby="register">
+    <h2 id="register">Последние заявки</h2>
+    {% if cases %}
+    <ul class="flat">
+      {% for case in cases %}
+      <li><a href="{{ url_for('show_case', case_id=case.id) }}">Заявка №{{ case.id }} · {{ case.order_id }}</a><span class="tag {{ case.status }}">{{ statuses[case.status] }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p>Здесь появятся заявки, подходящие под выбранный фильтр.</p>{% endif %}
+  </section>
+{% endblock %}
