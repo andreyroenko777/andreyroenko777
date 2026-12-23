@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Инцидент №{{ incident.id }} · Контроль партий{% endblock %}
+{% block body %}
+<div class="heading">
+  <div><h1>Инцидент №{{ incident.id }}</h1><p>Исходная партия <a href="{{ url_for('trace', lot=incident.root) }}">{{ incident.root }}</a>
+   · {% if incident.status == 'open' %}<span class="badge hold">Карантин открыт</span>{% else %}<span class="badge good">Инцидент закрыт</span>{% endif %}</p></div>
+  <a class="button secondary" href="{{ url_for('index') }}">К складским остаткам</a>
+</div>
+{% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+<section class="panel">
+  <div class="heading"><h2>Затронутые партии</h2><a href="{{ url_for('incident_export', incident_id=incident.id, kind='stock') }}">Остатки CSV</a></div>
+  <p>{{ incident.reason }}</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Партии в инциденте">
+  <table><thead><tr><th>Партия</th><th>Артикул</th><th>Склад</th><th>Текущий остаток</th><th>Открытые карантины</th></tr></thead>
+  <tbody>{% for b in lots %}<tr><th scope="row"><a href="{{ url_for('trace', lot=b.lot) }}">{{ b.lot }}</a></th>
+    <td>{{ b.sku }}</td><td>{{ b.location or '—' }}</td><td>{{ b.quantity or 0 }}</td><td>{{ b.holds }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+</section>
+<section class="panel">
+  <div class="heading"><h2>Проверка отгрузок</h2><a href="{{ url_for('incident_export', incident_id=incident.id, kind='shipments') }}">Отгрузки CSV</a></div>
+  {% if tasks %}
+  <p>В каждой отгрузке указано количество потенциально затронутых единиц. Запишите результат сверки с клиентом или перевозчиком.</p>
+  {% for t in tasks %}<article class="task">
+    <div class="heading"><strong><a href="{{ url_for('trace', shipment=t.event_id) }}">{{ t.event_id }} · {{ t.reference }}</a> · {{ t.quantity }} шт.</strong>
+    {% if t.completed %}<span class="badge good">Проверена</span>{% else %}<span class="badge hold">Ожидает проверки</span>{% endif %}</div>
+    {% if t.completed %}
+    <p>{{ t.result }}</p><small>{{ t.actor }} · {{ t.completed[:10] }} {{ t.completed[11:19] }} UTC</small>
+    {% elif g.user.role in ('admin','quality') %}
+    <form method="post" action="{{ url_for('complete_task', incident_id=incident.id) }}">
+      {{ csrf() }}<input type="hidden" name="task" value="{{ t.event_id }}">
+      <label for="result-{{ loop.index }}">Результат по отгрузке {{ t.event_id }}</label>
+      <textarea id="result-{{ loop.index }}" name="result" rows="2" maxlength="500" required>{{ draft_result if draft_task == t.event_id else '' }}</textarea>
+      <button>Записать результат</button>
+    </form>
+    {% endif %}
+  </article>{% endfor %}
+  {% else %}<p>Затронутых отгрузок по журналу нет.</p>{% endif %}
+</section>
+{% if incident.status == 'open' and g.user.role in ('admin','quality') %}
+<section class="panel">
+  <h2>Закрытие инцидента</h2>
+  <p>Завершите проверку всех отгрузок и укажите основание снятия карантина.</p>
+  <form method="post" action="{{ url_for('close_incident', incident_id=incident.id) }}">
+    {{ csrf() }}
+    <label for="close-note">Основание закрытия</label><textarea id="close-note" name="reason" rows="2" maxlength="500" required>{{ draft_reason }}</textarea>
+    <button class="secondary">Закрыть инцидент</button>
+  </form>
+</section>
+{% endif %}
+<section class="panel">
+  <div class="heading"><h2>Журнал действий</h2><a href="{{ url_for('incident_export', incident_id=incident.id, kind='audit') }}">Журнал CSV</a></div>
+  <ol class="timeline">{% for a in history %}
+  <li><strong>{{ a.action }}</strong><small>{{ a.actor }} · {{ a.moment[:10] }} {{ a.moment[11:19] }} UTC</small><p>{{ a.note }}</p></li>
+  {% endfor %}</ol>
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Журнал движений · Контроль партий{% endblock %}
+{% block body %}
+<div class="heading"><h1>Журнал движений</h1>
+<a class="button secondary" href="{{ url_for('movement_log', reference=reference, kind=kind, sku=sku, export=1) }}">Скачать CSV</a></div>
+<section class="panel">
+  <h2>Поиск операций</h2>
+  <form method="get" class="row">
+    <div><label for="reference">Событие или документ</label><input id="reference" name="reference" value="{{ reference }}" maxlength="60"></div>
+    <div><label for="sku">Артикул</label><input id="sku" name="sku" value="{{ sku }}" maxlength="60"></div>
+    <div><label for="kind">Операция</label><select id="kind" name="kind">
+      <option value="">Любая</option>
+      {% for key, label in event_labels.items() %}<option value="{{ key }}"{% if kind == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+    <button>Найти движения</button>
+  </form>
+  {% if rows %}
+  <div class="table-wrap" role="region" aria-label="Движения партий" tabindex="0">
+  <table><thead><tr><th>Событие</th><th>Операция</th><th>Документ</th><th>Артикул</th><th>Источник</th><th>Назначение</th><th>Шт.</th><th>Время UTC</th><th>Исполнитель</th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><th scope="row">{% if r.kind == 'shipment' %}<a href="{{ url_for('trace', shipment=r.id) }}">{{ r.id }}</a>{% else %}{{ r.id }}{% endif %}</th>
+      <td>{{ event_labels[r.kind] }}</td><td>{{ r.reference }}</td><td>{{ r.sku }}</td>
+      <td>{% if r.source %}<a href="{{ url_for('trace', lot=r.source) }}">{{ r.source }}</a> · {{ r.source_location }}{% else %}—{% endif %}</td>
+      <td>{% if r.target %}<a href="{{ url_for('trace', lot=r.target) }}">{{ r.target }}</a> · {{ r.target_location }}{% else %}—{% endif %}</td>
+      <td>{{ r.quantity }}</td><td>{{ r.occurred[:10] }} {{ r.occurred[11:19] }}</td><td>{{ r.actor }}</td>
+    </tr>
+  {% endfor %}</tbody></table>
+  </div>
+  {% else %}<p>Движения по выбранным условиям отсутствуют.</p>{% endif %}
+  {% if page > 1 or more %}
+  <nav class="row" aria-label="Страницы журнала">
+    {% if page > 1 %}<a href="{{ url_for('movement_log', reference=reference, kind=kind, sku=sku, page=page-1) }}">Назад</a>{% endif %}
+    <span>Страница {{ page }}</span>
+    {% if more %}<a href="{{ url_for('movement_log', reference=reference, kind=kind, sku=sku, page=page+1) }}">Далее</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

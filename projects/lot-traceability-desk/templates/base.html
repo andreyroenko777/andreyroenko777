@@ -1,0 +1,25 @@
+{% macro csrf() -%}<input type="hidden" name="csrf" value="{{ g.csrf }}">{%- endmacro %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Контроль складских партий{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="{{ url_for('index') }}">Контроль партий</a>
+      {% if g.user %}
+      <nav aria-label="Разделы"><a href="{{ url_for('index') }}">Склад</a><a href="{{ url_for('trace') }}">Прослеживаемость</a><a href="{{ url_for('movement_log') }}">Журнал движений</a></nav>
+      <form method="post" action="{{ url_for('logout') }}" class="identity">
+        {{ csrf() }}
+        <span>{{ g.user.username }} · {{ roles[g.user.role] }}</span><button class="plain">Выйти</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <main class="wrap">{% block body %}{% endblock %}</main>
+</body>
+</html>

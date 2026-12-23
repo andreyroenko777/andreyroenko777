@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Вход · Контроль партий{% endblock %}
+{% block body %}
+<section class="panel login">
+  <h1>Вход в рабочее пространство</h1>
+  <p>Партии, остатки, отгрузки и карантин качества.</p>
+  {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+  <form method="post">
+    {{ csrf() }}
+    <label for="username">Имя пользователя</label>
+    <input id="username" name="username" autocomplete="username" maxlength="60" required>
+    <label for="password">Пароль</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+    <button>Войти</button>
+  </form>
+</section>
+{% endblock %}

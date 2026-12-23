@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+data/
+demo-data/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm

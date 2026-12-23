@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="heading"><div><h1>Складские партии</h1><p>Остатки по складам, журнал движения и инциденты качества.</p></div>
+<a class="button secondary" href="{{ url_for('trace') }}">Найти происхождение</a></div>
+{% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+{% if added is not none and skipped is not none %}<p role="status" class="success">Добавлено событий — {{ added }}. Уже в журнале — {{ skipped }}.</p>{% endif %}
+<div class="metrics">
+  <div><span>Партии</span><strong>{{ total.lots }}</strong></div>
+  <div><span>События движения</span><strong>{{ total.events }}</strong></div>
+  <div><span>Открытые инциденты</span><strong>{{ total.open }}</strong></div>
+</div>
+{% if g.user.role in ('warehouse', 'admin') %}
+<section class="panel" aria-labelledby="imports">
+  <div class="heading"><h2 id="imports">Импорт операций</h2><a href="{{ url_for('template') }}">Скачать шаблон CSV</a></div>
+  <div class="actions">
+    <form method="post" action="{{ url_for('ingest') }}" enctype="multipart/form-data">
+      {{ csrf() }}
+      <label for="events">Файл складских операций</label>
+      <input id="events" name="events" type="file" accept=".csv,text/csv" required>
+      <button>Загрузить операции</button>
+    </form>
+    <form method="post" action="{{ url_for('ingest') }}">
+      {{ csrf() }}
+      <button class="secondary" name="demo" value="1">Загрузить вымышленный пример</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+<section class="panel" aria-labelledby="stock-heading">
+  <h2 id="stock-heading">Остатки</h2>
+  <form method="get" class="row">
+    <div><label for="lot-filter">Партия</label><input id="lot-filter" name="lot" value="{{ lot_filter }}" maxlength="60"></div>
+    <div><label for="sku-filter">Артикул</label><input id="sku-filter" name="sku" value="{{ sku_filter }}" maxlength="60"></div>
+    <button>Показать остатки</button>
+    {% if lot_filter or sku_filter %}<a href="{{ url_for('index') }}">Сбросить</a>{% endif %}
+  </form>
+  {% if stock %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Таблица остатков">
+    <table><thead><tr><th>Партия</th><th>Артикул</th><th>Склад</th><th>Остаток</th><th>Качество</th></tr></thead>
+    <tbody>{% for s in stock %}
+    <tr><th scope="row"><a href="{{ url_for('trace', lot=s.lot) }}">{{ s.lot }}</a></th><td>{{ s.sku }}</td><td>{{ s.location }}</td>
+    <td>{{ s.quantity }}</td><td>{% if s.holds %}<span class="badge hold">Карантин</span>{% else %}<span class="badge good">Доступна</span>{% endif %}</td></tr>
+    {% endfor %}</tbody></table>
+  </div>
+  {% if more %}<p>Показаны первые 100 строк. Уточните партию или артикул.</p>{% endif %}
+  {% else %}<p>Для выбранных условий остатков пока нет.</p>{% endif %}
+</section>
+<div class="columns">
+<section class="panel">
+  <h2>Последние инциденты</h2>
+  {% if incidents %}
+  <ul class="flat">{% for i in incidents %}<li>
+    <a href="{{ url_for('show_incident', incident_id=i.id) }}">№{{ i.id }} · {{ i.root }}</a>
+    {% if i.status == 'open' %}<span class="badge hold">Открыт</span>{% else %}<span class="badge good">Закрыт</span>{% endif %}
+  </li>{% endfor %}</ul>
+  {% else %}<p>Откройте партию из остатков, чтобы зарегистрировать инцидент.</p>{% endif %}
+</section>
+<section class="panel">
+  <h2>Последние операции</h2>
+  {% if events %}
+  <ul class="flat">{% for e in events %}<li>
+    <span><strong>{{ e.id }}</strong> · {{ event_labels[e.kind] }} · {{ e.reference }}<small>{{ e.occurred[:10] }} {{ e.occurred[11:19] }} UTC · {{ e.sku }} · {{ e.actor }}</small></span>
+    {% if e.kind == 'shipment' %}<a href="{{ url_for('trace', shipment=e.id) }}">Происхождение</a>{% endif %}
+  </li>{% endfor %}</ul>
+  {% else %}<p>Записи появятся после загрузки операций.</p>{% endif %}
+</section>
+</div>
+{% endblock %}

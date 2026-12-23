@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Прослеживаемость · Контроль партий{% endblock %}
+{% block body %}
+<h1>Прослеживаемость</h1>
+{% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+<div class="columns">
+  <section class="panel">
+    <h2>По партии</h2>
+    <form method="get" class="row">
+      <div><label for="lot">Номер партии</label><input id="lot" name="lot" value="{{ lot }}" maxlength="60" required></div>
+      <div><label for="direction">Направление</label><select id="direction" name="direction">
+        <option value="forward"{% if direction == 'forward' %} selected{% endif %}>Потомки и отгрузки</option>
+        <option value="back"{% if direction == 'back' %} selected{% endif %}>Происхождение</option>
+      </select></div>
+      <button>Показать цепочку</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>По отгрузке</h2>
+    <form method="get" class="row">
+      <div><label for="shipment">Номер события или документа</label><input id="shipment" name="shipment" value="{{ shipment }}" maxlength="60" required></div>
+      <button>Найти исходные партии</button>
+    </form>
+  </section>
+</div>
+{% if shipment %}
+<section class="panel">
+  <div class="heading"><h2>Происхождение отгрузки {{ shipment }}</h2>
+  {% if origins %}<a href="{{ url_for('trace', shipment=shipment, export=1) }}">Скачать CSV</a>{% endif %}</div>
+  {% if origins %}
+  <div class="table-wrap" role="region" aria-label="Исходные партии отгрузки" tabindex="0">
+  <table><thead><tr><th>Событие</th><th>Документ</th><th>Отгруженная партия</th><th>Исходная партия</th><th>Приход</th></tr></thead>
+  <tbody>{% for o in origins %}<tr>
+    <th scope="row">{{ o.shipment }}</th><td>{{ o.reference }}</td><td>{{ o.shipped_lot }}</td>
+    <td><a href="{{ url_for('trace', lot=o.origin) }}">{{ o.origin }}</a></td><td>{{ o.receipt }}</td>
+  </tr>{% endfor %}</tbody></table></div>
+  {% else %}<p>Отгрузка с таким номером не найдена.</p>{% endif %}
+</section>
+{% endif %}
+{% if lot %}
+<section class="panel">
+  <div class="heading"><h2>Партия {{ lot }}</h2>
+  {% if lots %}<a href="{{ url_for('trace', lot=lot, direction=direction, export=1) }}">Скачать цепочку CSV</a>{% endif %}</div>
+  {% if holds %}<p><span class="badge hold">Карантин</span> {% for h in holds %}<a href="{{ url_for('show_incident', incident_id=h.id) }}">Инцидент №{{ h.id }}</a> {% endfor %}</p>{% endif %}
+  {% if lots %}
+  <div class="table-wrap" role="region" aria-label="Связанные партии" tabindex="0">
+  <table><thead><tr><th>Партия</th><th>Артикул</th><th>Операция создания</th><th>Документ</th></tr></thead>
+  <tbody>{% for p in lots %}<tr><th scope="row"><a href="{{ url_for('trace', lot=p.lot, direction=direction) }}">{{ p.lot }}</a></th>
+    <td>{{ p.sku }}</td><td>{{ event_labels[p.kind] }} · {{ p.created_event }}</td><td>{{ p.reference }}</td></tr>{% endfor %}</tbody></table></div>
+  {% if edges %}
+  <details><summary>Связи переупаковки</summary>
+    <ul class="flat">{% for e in edges %}<li><span>{{ e.source }} → {{ e.target }}</span><span>{{ e.event_id }}</span></li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% if g.user.role in ('admin','quality') %}
+  <details><summary>Открыть инцидент качества</summary>
+    <p>Карантин остановит отгрузку и переупаковку партии {{ lot }} и всех её потомков.</p>
+    <form method="post" action="{{ url_for('open_incident') }}">
+      {{ csrf() }}<input type="hidden" name="lot" value="{{ lot }}">
+      <label for="reason">Основание карантина</label><textarea id="reason" name="reason" rows="2" maxlength="500" required></textarea>
+      <button class="danger">Открыть карантин</button>
+    </form>
+  </details>
+  {% endif %}
+  {% else %}<p>Партия с таким номером не загружена.</p>{% endif %}
+</section>
+{% if lots %}
+<div class="columns">
+<section class="panel"><h2>Остатки связанных партий</h2>
+  {% if stock %}
+  <ul class="flat">{% for s in stock %}<li><span>{{ s.lot }} · {{ s.location }}</span>
+  <strong>{{ s.quantity }} шт.{% if s.holds %} <span class="badge hold">Карантин</span>{% endif %}</strong></li>{% endfor %}</ul>
+  {% else %}<p>Положительных остатков нет.</p>{% endif %}
+</section>
+{% if direction == 'forward' %}
+<section class="panel"><h2>Связанные отгрузки</h2>
+  {% if shipments %}
+  <ul class="flat">{% for s in shipments %}<li>
+    <a href="{{ url_for('trace', shipment=s.id) }}">{{ s.id }} · {{ s.reference }}</a><strong>{{ s.quantity }} шт.</strong>
+  </li>{% endfor %}</ul>
+  <p>При смешении количество отражает всю затронутую строку отгрузки.</p>
+  {% else %}<p>Отгрузок для этих партий нет.</p>{% endif %}
+</section>
+{% endif %}
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
