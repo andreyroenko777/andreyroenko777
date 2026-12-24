@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ version.title }} · Диспетчер выездов{% endblock %}
+{% macro assignment(value) %}
+  {% if value is none %}—{% elif not value[0] %}Без назначения{% else %}{{ value[0] }} · {{ hhmm(value[1]) }}{% endif %}
+{% endmacro %}
+{% block body %}
+  <div class="heading">
+    <div><h1>{{ version.title }}</h1><p>Дата выездов {{ version.day }} · Версия №{{ version.id }} сохранена</p></div>
+    <a class="button" href="{{ url_for('edit', plan_id=version.id) }}">Изменить заявки и пересчитать</a>
+  </div>
+  <div class="metrics">
+    <div><span>Назначено</span><strong>{{ result.total - result.unassigned|length }} из {{ result.total }}</strong></div>
+    <div><span>Без назначения</span><strong>{{ result.unassigned|length }}</strong></div>
+    <div><span>Всего в пути</span><strong>{{ result.drive }} мин</strong></div>
+  </div>
+  <section class="panel">
+    <div class="heading"><h2>Маршруты бригад</h2><a href="{{ url_for('export', plan_id=version.id, kind='routes') }}">Скачать маршрутный лист CSV</a></div>
+    {% for route in result.routes %}
+    <article class="route">
+      <div class="heading"><h3>{{ route.crew }}</h3><span>Смена {{ hhmm(route.start) }}–{{ hhmm(route.end) }}{% if route.visits %} · Возврат {{ hhmm(route.return_at) }}{% endif %}</span></div>
+      {% if route.visits %}
+      <div class="table-wrap" role="region" aria-label="Маршрут {{ route.crew }}" tabindex="0">
+      <table><thead><tr><th>Заявка</th><th>Точка</th><th>Прибытие</th><th>Работа</th><th>В пути, мин</th><th>Ожидание, мин</th><th>Статус</th></tr></thead>
+      <tbody>{% for v in route.visits %}<tr>
+        <th scope="row">{{ v.job }}</th><td>{{ v.point }}</td><td>{{ hhmm(v.arrival) }}</td><td>{{ hhmm(v.start) }}–{{ hhmm(v.end) }}</td>
+        <td>{{ v.drive }}</td><td>{{ v.wait }}</td><td>{% if v.fixed %}<span class="badge">Обещан</span>{% else %}Назначен{% endif %}</td>
+      </tr>{% endfor %}</tbody></table>
+      </div>
+      {% else %}<p>Выездов в этой смене нет.</p>{% endif %}
+    </article>
+    {% endfor %}
+  </section>
+  <section class="panel">
+    <div class="heading"><h2>Без назначения</h2><a href="{{ url_for('export', plan_id=version.id, kind='unassigned') }}">Скачать список CSV</a></div>
+    {% if result.unassigned %}<ul class="flat">{% for item in result.unassigned %}<li><strong>{{ item.job }} · {{ item.point }}</strong>
+    <span>{{ item.reasons|join(' ') }}</span></li>{% endfor %}</ul>{% else %}<p>Все заявки получили назначение.</p>{% endif %}
+  </section>
+  {% if version.base_id %}
+  <section class="panel">
+    <div class="heading"><h2>Что изменилось</h2><a href="{{ url_for('show_plan', plan_id=version.base_id) }}">Открыть версию №{{ version.base_id }}</a></div>
+    {% if result.changes %}<div class="table-wrap" role="region" aria-label="Изменения маршрута" tabindex="0">
+    <table><thead><tr><th>Заявка</th><th>Было</th><th>Стало</th></tr></thead><tbody>
+    {% for change in result.changes %}<tr><th scope="row">{{ change.job }}</th><td>{{ assignment(change.before) }}</td><td>{{ assignment(change.after) }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<p>Время начала и закрепление бригад совпадают с исходной версией.</p>{% endif %}
+  </section>
+  {% endif %}
+  <section class="panel"><h2>Исходные данные версии</h2>
+  <div class="row">{% for kind, label in labels.items() %}<a href="{{ url_for('export', plan_id=version.id, kind=kind) }}">{{ label }}</a>{% endfor %}</div></section>
+{% endblock %}

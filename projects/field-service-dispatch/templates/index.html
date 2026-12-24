@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block body %}
+  <div class="heading">
+    <div><h1>Планирование выездных бригад</h1><p>Распределите заявки по сменам, навыкам и времени в пути.</p></div>
+    {% if not form.base %}
+    <form method="post" action="{{ url_for('prepare') }}"><button class="secondary" name="mode" value="demo">Открыть вымышленный пример</button></form>
+    {% endif %}
+  </div>
+  <section class="panel">
+    <h2>Исходные данные</h2>
+    {% if message %}<p role="alert" class="alert">{{ message }}</p>{% endif %}
+    {% if form.base %}<p>Данные скопированы из версии <a href="{{ url_for('show_plan', plan_id=form.base) }}">№{{ form.base }}</a>.</p>{% endif %}
+    <form method="post" action="{{ url_for('prepare') }}">
+      <input type="hidden" name="base" value="{{ form.base or '' }}">
+      <div class="row">
+        <div><label for="title">Название плана</label><input id="title" name="title" placeholder="Например, монтаж в пятницу" value="{{ form.title or '' }}" maxlength="80" required></div>
+        <div><label for="day">Дата выездов</label><input id="day" name="day" type="date" value="{{ form.day or today }}" required></div>
+      </div>
+      <div class="files">
+      {% for key, label in labels.items() %}
+        <div class="file">
+          <div class="heading"><label for="{{ key }}">{{ label }}</label><a href="{{ url_for('sample', kind=key) }}">Шаблон CSV</a></div>
+          <label class="picker">Выбрать файл<input id="{{ key }}-file" type="file" accept=".csv,text/csv" data-target="{{ key }}" aria-describedby="{{ key }}-notice"></label>
+          <small id="{{ key }}-notice" class="file-notice" aria-live="polite"></small>
+          <textarea id="{{ key }}" name="{{ key }}" rows="5" spellcheck="false" placeholder="{{ heads[key]|join(',') }}">{{
+            sources.get(key, (heads[key]|join(',')) if key == 'jobs' else '')
+          }}</textarea>
+        </div>
+      {% endfor %}
+      </div>
+      <button>Перейти к заявкам</button>
+    </form>
+  </section>
+  <section id="history" class="panel">
+    <h2>Недавние планы</h2>
+    {% if history %}<ul class="flat">
+    {% for version in history %}<li><a href="{{ url_for('show_plan', plan_id=version.id) }}">{{ version.title }} · №{{ version.id }}</a>
+    <time datetime="{{ version.day }}">{{ version.day }}</time></li>{% endfor %}
+    </ul>{% else %}<p>После первого расчёта здесь появится сохранённая версия.</p>{% endif %}
+  </section>
+  <script src="{{ url_for('static', filename='editor.js') }}" defer></script>
+{% endblock %}

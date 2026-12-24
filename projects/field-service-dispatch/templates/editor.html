@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Заявки · Диспетчер выездов{% endblock %}
+{% macro job_row(row, index, active=false) %}
+<fieldset class="job{% if active %} job-error{% endif %}">
+  <legend>Заявка{% if row.get('job') %} {{ row.get('job') }}{% endif %}</legend>
+  <div class="job-grid">
+  {% for field, label in job_labels.items() %}
+    <label>{{ label }}
+      <input name="{{ field }}" value="{{ row.get(field, '') }}" maxlength="{{ 100 if field == 'skills' else 60 }}"
+        {% if field == 'fixed_crew' %}list="crew-list"{% endif %}
+        {% if field in ('opens','closes','fixed_start') %} placeholder="ЧЧ:ММ"{% endif %}
+        {% if field in ('priority','duration') %} inputmode="numeric"{% endif %}>
+    </label>
+  {% endfor %}
+  </div>
+  <button type="button" class="quiet" data-remove>Удалить заявку</button>
+</fieldset>
+{% endmacro %}
+{% block body %}
+  <div class="heading"><div><h1>Заявки на выезд</h1><p>Для обещанного визита заполните бригаду и время начала.</p></div>
+  {% if settings.base %}<a class="button secondary" href="{{ url_for('edit', plan_id=settings.base, sources=1) }}">Исходные CSV версии</a>{% else %}
+  <a class="button secondary" href="{{ url_for('index') }}">К загрузке CSV</a>{% endif %}</div>
+  {% if message %}<p role="alert" class="alert">{{ message }}{% if at_row is not none %} Заявка отмечена в форме.{% endif %}</p>{% endif %}
+  <form method="post" action="{{ url_for('calculate') }}">
+    <input type="hidden" name="base" value="{{ settings.base }}">
+    <textarea name="crews" hidden>{{ sources.crews }}</textarea><textarea name="travel" hidden>{{ sources.travel }}</textarea>
+    <datalist id="crew-list">{% for crew in crews %}<option value="{{ crew }}"></option>{% endfor %}</datalist>
+    <section class="panel">
+      <div class="row">
+        <div><label for="title">Название плана</label><input name="title" id="title" value="{{ settings.title }}" maxlength="80" required></div>
+        <div><label for="day">Дата выездов</label><input name="day" id="day" value="{{ settings.day }}" type="date" required></div>
+      </div>
+      {% if crews %}<p>Бригады на смене · {{ crews.keys()|join(', ') }}</p>{% endif %}
+    </section>
+    <div id="jobs">
+    {% for row in rows %}{{ job_row(row, loop.index0, at_row == loop.index0) }}{% endfor %}
+    </div>
+    <template id="job-template">{{ job_row({}, 0) }}</template>
+    <div class="action-bar">
+      <button class="secondary" type="button" data-add>Добавить заявку</button>
+      <button>Рассчитать и сохранить</button>
+      <small id="editor-status" aria-live="polite"></small>
+    </div>
+  </form>
+  <script src="{{ url_for('static', filename='editor.js') }}" defer></script>
+{% endblock %}
