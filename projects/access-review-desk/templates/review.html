@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ snapshot.title }} · Сверка доступов{% endblock %}
+{% block body %}
+  <div class="heading">
+    <div><h1>{{ snapshot.title }}</h1><p>Сверка №{{ snapshot.id }} · {{ snapshot.day }} · Сотрудников в кадровом снимке — {{ people }}</p></div>
+    <a class="button secondary" href="{{ url_for('edit', number=snapshot.id) }}">Изменить данные и дату</a>
+  </div>
+  <div class="metrics">
+    <div><span>Лишние права</span><strong>{{ counts.extra }}</strong></div>
+    <div><span>Недостающие права</span><strong>{{ counts.missing }}</strong></div>
+    <div><span>Требуют уточнения</span><strong>{{ counts.unknown + counts.uncertain }}</strong></div>
+  </div>
+  <section class="panel">
+    <div class="heading"><h2>Результаты сверки</h2><a href="{{ url_for('export', number=snapshot.id) }}">Скачать все расхождения CSV</a></div>
+    <form method="get" class="row">
+      <div><label for="person">Код сотрудника</label><input id="person" name="person" value="{{ person }}" maxlength="60"></div>
+      <div><label for="category">Статус</label><select id="category" name="category">
+        <option value="">Все статусы</option>
+        {% for key, name in statuses.items() %}<option value="{{ key }}"{% if category == key %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></div>
+      <button>Показать</button>
+      {% if category or person %}<a href="{{ url_for('show_review', number=snapshot.id) }}">Сбросить</a>{% endif %}
+    </form>
+    <p class="result-head">Найдено записей — {{ total }}. Откройте право, чтобы увидеть основания.</p>
+    {% for row in rows %}
+    <article class="review-row">
+      <strong>{{ row.person }}</strong>
+      <div class="right"><a href="{{ url_for('detail', number=snapshot.id, item=row.id) }}">{{ row.right }}</a>
+      <small>{{ row.why }}</small></div>
+      <span class="state {{ row.status }}">{{ statuses[row.status] }}</span>
+      {% if row.history %}<span>{{ decisions[row.history[0].decision] }}</span>
+      {% elif row.status not in ('allowed','match') %}<span>Ожидает решения</span>{% endif %}
+    </article>
+    {% else %}<p>По выбранным условиям записей нет.</p>{% endfor %}
+    {% if pages > 1 %}
+    <nav class="row" aria-label="Страницы результатов">
+      {% if page > 1 %}<a href="{{ url_for('show_review', number=snapshot.id, page=page-1, person=person, category=category) }}">Назад</a>{% endif %}
+      <span>{{ page }} из {{ pages }}</span>
+      {% if page < pages %}<a href="{{ url_for('show_review', number=snapshot.id, page=page+1, person=person, category=category) }}">Далее</a>{% endif %}
+    </nav>
+    {% endif %}
+  </section>
+{% endblock %}

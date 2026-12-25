@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ row.right }} · Сверка доступов{% endblock %}
+{% block body %}
+  <div class="heading">
+    <div><h1>{{ row.right }}</h1><p>{{ row.person }} · Сверка №{{ snapshot.id }} · {{ snapshot.day }}</p></div>
+    <a class="button secondary" href="{{ url_for('show_review', number=snapshot.id, person=row.person) }}">Все права сотрудника</a>
+  </div>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>
+  {% elif saved %}<p class="feedback" role="status">Решение сохранено.</p>{% endif %}
+  <section class="panel">
+    <span class="state {{ row.status }}">{{ statuses[row.status] }}</span>
+    <p>{{ row.why }}</p>
+    <h2>Пути назначения</h2>
+    {% if row.paths %}<ol class="evidence">{% for path in row.paths %}<li>{{ path }}</li>{% endfor %}</ol>
+    {% else %}<p>В выгрузке назначений путь отсутствует.</p>{% endif %}
+    {% if row.basis %}
+    <h2>Основание по кадровому снимку</h2>
+    <ul class="evidence">{% for line in row.basis %}<li>{{ line }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+  {% if row.status not in ('match','allowed') %}
+  <section class="panel">
+    <h2>Решение по расхождению</h2>
+    <form method="post" action="{{ url_for('detail', number=snapshot.id, item=row.id) }}">
+      <input type="hidden" name="revision" value="{{ row.history[0].id if row.history else 0 }}">
+      <label for="decision">Результат проверки</label>
+      <select id="decision" name="decision" required>
+        <option value="">Выберите решение</option>
+        {% for key, name in decisions.items() %}<option value="{{ key }}"{% if decision == key %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+      <label for="comment">Основание решения</label>
+      <textarea id="comment" name="comment" rows="3" maxlength="400" required>{{ comment }}</textarea>
+      <button>Записать решение</button>
+    </form>
+    {% if row.history %}
+      <h2 class="result-head">История решений</h2>
+      <ol class="timeline">{% for event in row.history %}
+      <li><strong>{{ decisions[event.decision] }}</strong> · {{ event.moment[:10] }} {{ event.moment[11:19] }} UTC<p>{{ event.comment }}</p></li>
+      {% endfor %}</ol>
+    {% endif %}
+  </section>
+  {% endif %}
+{% endblock %}
